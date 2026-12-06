@@ -11,7 +11,7 @@ function initAgentCoPilotTheme(){
  const apply=value=>{
   theme=value==='light'?'light':'dark';root.dataset.theme=theme;
   const button=document.querySelector('#agentcopilot-theme-toggle');
-  if(button){button.setAttribute('aria-pressed',String(theme==='light'));button.setAttribute('aria-label',theme==='dark'?'Switch to light mode':'Switch to dark mode');button.title=button.getAttribute('aria-label');button.innerHTML='<i data-lucide="'+(theme==='dark'?'sun':'moon')+'"></i><span>'+(theme==='dark'?'Light mode':'Dark mode')+'</span>';if(window.lucide)window.lucide.createIcons({root:button});}
+  if(button){button.setAttribute('aria-pressed',String(theme==='light'));button.setAttribute('aria-label',theme==='dark'?'Switch to light mode':'Switch to dark mode');button.title=button.getAttribute('aria-label');button.innerHTML='<i data-lucide="'+(theme==='dark'?'sun':'moon')+'"></i><span>'+(theme==='dark'?'Switch to light mode':'Switch to dark mode')+'</span>';if(window.lucide)window.lucide.createIcons({root:button});}
  };
  const host=document.querySelector('.top-navbar .user-profile')||document.querySelector('.top-navbar');
  if(host&&!document.querySelector('#agentcopilot-theme-toggle')){
