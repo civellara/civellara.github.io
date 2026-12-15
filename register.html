@@ -150,6 +150,15 @@
                     createdAt: new Date().toISOString()
                 });
 
+                // Register this verified account in the email suppression/audience registry. Consent is optional.
+                try {
+                    await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/email/contacts/sync", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + await user.getIdToken() },
+                        body: JSON.stringify({ country, preferred_language: preferredLanguage, preferred_currency: preferredCurrency, marketing_consent: marketingConsent, consent_source: "registration" })
+                    });
+                } catch (syncError) { console.warn("Email preference sync will retry at next sign-in.", syncError); }
+
                 // Require proof that the user controls this email address before access.
                 await sendEmailVerification(user, { url: window.location.origin + "/Agentcopilot-html/verify-email.html", handleCodeInApp: false });
                 await signOut(auth);
