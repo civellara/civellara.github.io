@@ -150,6 +150,19 @@
                     createdAt: new Date().toISOString()
                 });
 
+                // 3. Record an optional referral after the new account exists.
+                const referralCode = new URLSearchParams(window.location.search).get("ref");
+                if (referralCode) {
+                    try {
+                        const referralResponse = await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/referrals/claim", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + await user.getIdToken() },
+                            body: JSON.stringify({ code: referralCode })
+                        });
+                        if (!referralResponse.ok) console.warn("Referral could not be attached:", await referralResponse.text());
+                    } catch (referralError) { console.warn("Referral attachment will need review:", referralError); }
+                }
+
                 // Register this verified account in the email suppression/audience registry. Consent is optional.
                 try {
                     await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/email/contacts/sync", {
