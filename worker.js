@@ -451,11 +451,85 @@ async function ensureEmailEngineTables(env){
 async function emailRegistryComplete(env){await ensureEmailEngineTables(env);const row=await env.DB.prepare("SELECT setting_value FROM email_engine_settings WHERE setting_key=?").bind("registered_sync_complete").first();return row?.setting_value==="true"||env.REGISTERED_USER_SYNC_COMPLETE==="true";}
 
 
+
+async function ensureReferralTables(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS referral_codes (user_uid TEXT PRIMARY KEY,code TEXT NOT NULL UNIQUE,created_at TEXT NOT NULL)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS referral_records (id TEXT PRIMARY KEY,referrer_uid TEXT NOT NULL,referred_uid TEXT NOT NULL UNIQUE,code TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL,qualified_at TEXT,reviewed_at TEXT,reviewed_by TEXT,evidence TEXT,rejection_reason TEXT,FOREIGN KEY(referrer_uid) REFERENCES referral_codes(user_uid))").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_referral_records_referrer_status ON referral_records(referrer_uid,status)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS referral_rewards (id TEXT PRIMARY KEY,referrer_uid TEXT NOT NULL,milestone INTEGER NOT NULL,days INTEGER NOT NULL,created_at TEXT NOT NULL,UNIQUE(referrer_uid,milestone))").run();
+}
+function makeReferralCode(){return crypto.randomUUID().replace(/-/g,"").slice(0,10).toUpperCase();}
+async function referralCodeFor(env,uid){
+ await ensureReferralTables(env);
+ let row=await env.DB.prepare("SELECT code FROM referral_codes WHERE user_uid=?").bind(uid).first();
+ if(row)return row.code;
+ for(let i=0;i<5;i++){const code=makeReferralCode();try{await env.DB.prepare("INSERT INTO referral_codes (user_uid,code,created_at) VALUES (?,?,?)").bind(uid,code,new Date().toISOString()).run();return code;}catch(e){if(i===4)throw e;}}
+}
+async function grantReferralMilestones(env,referrerUid){
+ const countRow=await env.DB.prepare("SELECT COUNT(*) AS total FROM referral_records WHERE referrer_uid=? AND status='qualified'").bind(referrerUid).first();
+ const qualified=Number(countRow?.total||0),milestones=Math.floor(qualified/5);
+ if(!milestones)return [];
+ await agentAccessTable(env);
+ const granted=[];
+ for(let milestone=1;milestone<=milestones;milestone++){
+  const exists=await env.DB.prepare("SELECT id FROM referral_rewards WHERE referrer_uid=? AND milestone=?").bind(referrerUid,milestone).first();
+  if(exists)continue;
+  const now=new Date(),sub=await env.DB.prepare("SELECT started_at,expires_at FROM agent_subscriptions WHERE user_uid=?").bind(referrerUid).first();
+  const priorExpiry=sub?.expires_at&&Date.parse(sub.expires_at)>now.getTime()?new Date(sub.expires_at):now;
+  const nextExpiry=new Date(priorExpiry.getTime()+30*86400000);
+  const rewardId=crypto.randomUUID(),stamp=now.toISOString();
+  await env.DB.prepare("INSERT INTO referral_rewards (id,referrer_uid,milestone,days,created_at) VALUES (?,?,?,?,?)").bind(rewardId,referrerUid,milestone,30,stamp).run();
+  await env.DB.prepare("INSERT INTO agent_subscriptions (user_uid,status,started_at,expires_at,last_reference,updated_at) VALUES (?,'active',?,?,?,?) ON CONFLICT(user_uid) DO UPDATE SET status='active',expires_at=excluded.expires_at,last_reference=excluded.last_reference,updated_at=excluded.updated_at").bind(referrerUid,sub?.started_at||stamp,nextExpiry.toISOString(),"referral:"+rewardId,stamp).run();
+  granted.push({milestone,days:30,expires_at:nextExpiry.toISOString()});
+ }
+ return granted;
+}
+
 export default {async scheduled(controller,env,ctx){ctx.waitUntil(recheckExternalListings(env,20));ctx.waitUntil(processDueEmailCampaigns(env));},async fetch(request,env){
  const origin=request.headers.get("Origin")||"";const allowed=(env.ALLOWED_ORIGIN||"https://etidoz1.github.io").split(",").map(x=>x.trim()).filter(Boolean);const headers=cors(origin,allowed);if(request.method==="OPTIONS")return origin&&!allowed.includes(origin)?json({error:"Origin not allowed."},403):new Response(null,{status:204,headers});
  const url=new URL(request.url);if(url.pathname==="/health"&&request.method==="GET")return json({status:"ok",service:"AgentCoPilot property marketplace",database:!!env.DB,ai:!!env.GEMINI_API_KEY,global_search:!!env.TAVILY_API_KEY},200,headers);
  if(origin&&!allowed.includes(origin))return json({error:"Origin not allowed."},403,headers);
  try{
+
+  if(url.pathname==="/api/referrals/me"&&request.method==="GET"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in with a verified account."},401,headers);
+   const code=await referralCodeFor(env,user.uid),stats=await env.DB.prepare("SELECT SUM(CASE WHEN status='qualified' THEN 1 ELSE 0 END) AS qualified,SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending FROM referral_records WHERE referrer_uid=?").bind(user.uid).first();
+   const rewards=await env.DB.prepare("SELECT COALESCE(SUM(days),0) AS days FROM referral_rewards WHERE referrer_uid=?").bind(user.uid).first();
+   return json({code,link:"https://etidoz1.github.io/Agentcopilot-html/register.html?ref="+encodeURIComponent(code),qualified:Number(stats?.qualified||0),pending:Number(stats?.pending||0),reward_days:Number(rewards?.days||0),next_reward:30-(Number(stats?.qualified||0)%5)},200,headers);
+  }
+  if(url.pathname==="/api/referrals/claim"&&request.method==="POST"){
+   const user=await currentUser(request,env,false);if(!user)return json({error:"Registration session could not be verified."},401,headers);
+   const body=await request.json().catch(()=>({})),code=clean(body.code,20).toUpperCase();if(!code)return json({success:true,claimed:false},200,headers);
+   await ensureReferralTables(env);
+   const owner=await env.DB.prepare("SELECT user_uid FROM referral_codes WHERE code=?").bind(code).first();
+   if(!owner)return json({error:"This referral link is invalid or expired."},400,headers);
+   if(owner.user_uid===user.uid)return json({error:"You cannot refer your own account."},400,headers);
+   const already=await env.DB.prepare("SELECT id FROM referral_records WHERE referred_uid=?").bind(user.uid).first();
+   if(already)return json({success:true,claimed:false,message:"A referral has already been attached to this account."},200,headers);
+   await env.DB.prepare("INSERT INTO referral_records (id,referrer_uid,referred_uid,code,status,created_at) VALUES (?,?,?,?,'pending',?)").bind(crypto.randomUUID(),owner.user_uid,user.uid,code,new Date().toISOString()).run();
+   return json({success:true,claimed:true,message:"Referral recorded. It will be reviewed after meaningful platform use."},201,headers);
+  }
+  if(url.pathname==="/api/admin/referrals"&&request.method==="GET"){
+   const admin=await currentUser(request,env);if(!admin||!(await isAdmin(admin,env)))return json({error:"Administrator access required."},403,headers);
+   await ensureReferralTables(env);
+   const rows=await env.DB.prepare("SELECT r.id,r.referrer_uid,r.referred_uid,r.code,r.status,r.created_at,r.qualified_at,rc.code AS referrer_code FROM referral_records r LEFT JOIN referral_codes rc ON rc.user_uid=r.referrer_uid WHERE r.status='pending' ORDER BY r.created_at ASC LIMIT 100").all();
+   return json({referrals:rows.results||[]},200,headers);
+  }
+  if(url.pathname==="/api/admin/referrals/review"&&request.method==="POST"){
+   const admin=await currentUser(request,env);if(!admin||!(await isAdmin(admin,env)))return json({error:"Administrator access required."},403,headers);
+   await ensureReferralTables(env);
+   const body=await request.json().catch(()=>({})),id=clean(body.id,80),decision=clean(body.decision,20),evidence=clean(body.evidence,1200),activityDays=Number(body.activity_days||0),activityTypes=Number(body.activity_types||0),reason=clean(body.reason,500);
+   if(!id||!["qualified","rejected"].includes(decision))return json({error:"A referral ID and valid decision are required."},400,headers);
+   const referral=await env.DB.prepare("SELECT * FROM referral_records WHERE id=? AND status='pending'").bind(id).first();if(!referral)return json({error:"Pending referral not found."},404,headers);
+   if(Date.now()-Date.parse(referral.created_at)<7*86400000)return json({error:"This referral must be at least seven days old before review."},409,headers);
+   if(decision==="qualified"&&(evidence.length<30||activityDays<2||activityTypes<2))return json({error:"Qualification requires documented meaningful use, at least two distinct activity days, and at least two different genuine activity types."},400,headers);
+   const stamp=new Date().toISOString();
+   await env.DB.prepare("UPDATE referral_records SET status=?,qualified_at=?,reviewed_at=?,reviewed_by=?,evidence=?,rejection_reason=? WHERE id=? AND status='pending'").bind(decision,decision==="qualified"?stamp:null,stamp,admin.uid,evidence,decision==="rejected"?reason:null,id).run();
+   const rewards=decision==="qualified"?await grantReferralMilestones(env,referral.referrer_uid):[];
+   if(decision==="qualified")await notify(env,referral.referrer_uid,"referral_reward","Referral qualified","A referred member has passed review. "+(rewards.length?rewards.map(x=>x.days+" premium days").join(", ")+" have been added to your account.":"Your progress toward the next 30-day reward has increased."),"./referrals.html");
+   return json({success:true,decision,rewards},200,headers);
+  }
+
   if(url.pathname==='/api/opportunities/waitlist'&&request.method==='POST'){
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS opportunities_waitlist (email TEXT PRIMARY KEY,interest TEXT NOT NULL DEFAULT 'general',country TEXT NOT NULL DEFAULT '',source TEXT NOT NULL DEFAULT 'opportunities-page',created_at TEXT NOT NULL)").run();
    await env.DB.prepare("CREATE TABLE IF NOT EXISTS opportunities_waitlist_rate (ip_hash TEXT PRIMARY KEY,window_started INTEGER NOT NULL,request_count INTEGER NOT NULL DEFAULT 0)").run();
