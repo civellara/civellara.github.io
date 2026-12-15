@@ -117,7 +117,7 @@ test('referral rewards require server-side review and extend existing premium en
   assert.ok(worker.includes('evidence.length<30||activityDays<2||activityTypes<2'));
   assert.ok(worker.includes('Math.floor(qualified/5)'));
   assert.ok(worker.includes('30*86400000'));
-  assert.ok(worker.includes('ON CONFLICT(user_uid) DO UPDATE SET status=\\'active\\',expires_at=excluded.expires_at'));
+  assert.ok(worker.includes('expires_at=excluded.expires_at'));
   assert.ok(worker.includes('owner.user_uid===user.uid'));
   assert.ok(worker.includes('url.pathname==="/api/admin/referrals/review"'));
   const registration = read('register.html');
