@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Referral Rewards | AgentCoPilot</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+body{min-height:100vh;overflow:auto;background:var(--bg-main);color:var(--text-main)}
+.wrap{max-width:900px;margin:0 auto;padding:28px 16px}
+.panel{background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;padding:20px;margin:16px 0}
+h1,h2{margin:0 0 12px}.muted{color:var(--text-muted)}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{padding:14px;border:1px solid var(--border-color);border-radius:10px}.value{font-size:1.7rem;font-weight:700}
+input,textarea,button{font:inherit}input,textarea{width:100%;padding:10px;margin:7px 0;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-main);color:var(--text-main)}
+button{padding:10px 14px;border:0;border-radius:8px;background:var(--accent);color:#111;font-weight:650;cursor:pointer;margin:5px 5px 5px 0}
+button.secondary{background:var(--bg-main);color:var(--text-main);border:1px solid var(--border-color)}
+.item{padding:14px 0;border-top:1px solid var(--border-color)}.item:first-child{border-top:0}
+.status{font-size:.85rem;color:var(--text-muted)}#message{white-space:pre-wrap;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a href="./dashboard.html">← Back to dashboard</a>
+<h1 style="margin-top:18px">Referral Rewards</h1>
+<p class="muted">Invite genuine members to AgentCoPilot. Every five approved referrals earn 30 days of premium access, including AI tools and premium contact access. No purchase is required.</p>
+<div id="message" role="status" class="muted">Loading your referral account…</div>
+<section id="account" class="panel" hidden>
+<h2>Your referral link</h2>
+<p class="muted">Share this link with someone who genuinely needs AgentCoPilot. A registration alone does not earn a reward.</p>
+<input id="link" readonly aria-label="Your referral link">
+<button id="copy">Copy referral link</button>
+<div class="stats">
+<div class="stat"><div class="muted">Qualified referrals</div><div class="value" id="qualified">0</div></div>
+<div class="stat"><div class="muted">Awaiting review</div><div class="value" id="pending">0</div></div>
+<div class="stat"><div class="muted">Premium days earned</div><div class="value" id="days">0</div></div>
+<div class="stat"><div class="muted">Until next reward</div><div class="value" id="next">5</div></div>
+</div>
+<p class="muted">Rewards accumulate progressively: 5 approved referrals = 30 days; 10 = 60 days; 15 = 90 days, and so on. Each reward extends your existing premium expiry rather than replacing it.</p>
+</section>
+<section id="admin" class="panel" hidden>
+<h2>Referral review queue</h2>
+<p class="muted">Only approve after checking the referred account's genuine, category-relevant use in AgentCoPilot. Reviews require at least seven days since registration, evidence of activity on two different days, and at least two different meaningful activity types.</p>
+<div id="queue" class="muted">No pending reviews.</div>
+</section>
+</div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+const app=initializeApp({apiKey:"AIzaSyDDWexZIGRtfkw5unI1jsGzcBS8Ind-p8",authDomain:"agentcopilot-98817.firebaseapp.com",projectId:"agentcopilot-98817",storageBucket:"agentcopilot-98817.firebasestorage.app",messagingSenderId:"1061657518684",appId:"1:1061657518684:web:5db7baa214b1d2da08fc99"});
+const auth=getAuth(app),api="https://agentcopilot-html.miaj66355.workers.dev";
+const el=id=>document.getElementById(id);
+function message(s){el("message").textContent=s;}
+async function call(path,token,body){return fetch(api+path,{method:body?"POST":"GET",headers:{"Authorization":"Bearer "+token,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});}
+function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
+async function loadQueue(token){
+ const response=await call("/api/admin/referrals",token);if(!response.ok)return;
+ const data=await response.json();el("admin").hidden=false;const queue=el("queue");queue.textContent="";
+ if(!data.referrals?.length){queue.textContent="No pending reviews.";return;}
+ for(const item of data.referrals){
+  const card=node("div","item"),title=node("strong","","Referral "+item.id.slice(0,8)),meta=node("p","status","Created "+new Date(item.created_at).toLocaleString()+" · Referrer "+item.referrer_uid+" · New member "+item.referred_uid);
+  const evidence=node("textarea");evidence.placeholder="Document the real, category-relevant platform activity you personally checked (minimum 30 characters).";
+  const days=node("input");days.type="number";days.min="2";days.placeholder="Distinct active days (minimum 2)";
+  const types=node("input");types.type="number";types.min="2";types.placeholder="Different meaningful activity types (minimum 2)";
+  const reason=node("input");reason.placeholder="Reason (required if rejecting)";
+  const approve=node("button","","Approve + qualify"),reject=node("button","secondary","Reject");
+  approve.addEventListener("click",()=>review(item.id,"qualified",evidence.value,days.value,types.value,"",token,approve));
+  reject.addEventListener("click",()=>review(item.id,"rejected","",0,0,reason.value,token,reject));
+  card.append(title,meta,evidence,days,types,reason,approve,reject);queue.append(card);
+ }
+}
+async function review(id,decision,evidence,days,types,reason,token,button){
+ button.disabled=true;
+ try{
+  const response=await call("/api/admin/referrals/review",token,{id,decision,evidence,activity_days:Number(days),activity_types:Number(types),reason});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Review failed.");
+  message(decision==="qualified"?"Referral approved. Any earned premium days have been added.":"Referral rejected.");
+  await loadQueue(token);
+ }catch(e){message(e.message);button.disabled=false;}
+}
+onAuthStateChanged(auth,async user=>{
+ if(!user){message("Please sign in to view your referral rewards.");return;}
+ try{
+  const token=await user.getIdToken(),response=await call("/api/referrals/me",token);
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load referrals.");
+  el("account").hidden=false;el("link").value=data.link;el("qualified").textContent=data.qualified;el("pending").textContent=data.pending;el("days").textContent=data.reward_days;el("next").textContent=data.next_reward;
+  el("copy").onclick=async()=>{await navigator.clipboard.writeText(data.link);message("Referral link copied.");};
+  message("Your referral account is ready.");
+  await loadQueue(token);
+ }catch(e){message(e.message);}
+});
+</script>
+<script src="./theme-sync.js"></script><script src="./localization.js"></script>
+</body></html>
