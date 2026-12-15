@@ -58,7 +58,7 @@ test('Gemini listing generation requires a verified signed-in user', () => {
 });
 
 test('all checked-in application JavaScript parses as modules', () => {
-  for (const name of ['worker.js','payment-worker-staging.js','marketplace.js','script.js','payments-staging.js','payment-result-staging.js']) {
+  for (const name of ['worker.js','payment-worker-staging.js','marketplace.js','script.js','payments-staging.js','payment-result-staging.js','email-engine.js','email-unsubscribe.js']) {
     const temp = path.join(require('node:os').tmpdir(), 'agentcopilot-check-' + name + '.mjs');
     fs.writeFileSync(temp, read(name));
     const result = spawnSync(process.execPath, ['--check', temp], { encoding: 'utf8' });
@@ -85,4 +85,25 @@ test('legacy Render Gemini endpoint requires Firebase auth and limits quota use'
   assert.ok(server.includes('entry.count >= 20'));
   assert.ok(server.includes("['https://etidoz1.github.io']"));
   assert.ok(!server.includes(': true'));
+});
+
+test('email engine protects existing accounts and requires consent, suppression and verified sending readiness', () => {
+  const worker = read('worker.js');
+  const page = read('email-engine.html');
+  const ui = read('email-engine.js');
+  assert.ok(worker.includes('email_contacts'));
+  assert.ok(worker.includes('marketing_consent=1'));
+  assert.ok(worker.includes('email_suppressions'));
+  assert.ok(worker.includes('REGISTERED_USER_SYNC_COMPLETE'));
+  assert.ok(worker.includes('List-Unsubscribe'));
+  assert.ok(worker.includes('email.bounced'));
+  assert.ok(worker.includes('email.complained'));
+  assert.ok(worker.includes('api.resend.com/emails'));
+  assert.ok(worker.includes('processDueEmailCampaigns'));
+  assert.ok(page.includes('email-engine.js'));
+  assert.ok(ui.includes('data-approve'));
+  assert.ok(ui.includes('data-send'));
+  assert.ok(ui.includes('data-schedule'));
+  assert.ok(read('admin.html').includes('email-engine.html'));
+  assert.ok(read('wrangler.toml').includes('*/5 * * * *'));
 });
