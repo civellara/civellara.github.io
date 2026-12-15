@@ -751,6 +751,24 @@ if(url.pathname==="/api/owner/payment-settings"&&(request.method==="GET"||reques
     .bind(email,user.uid,clean(b.country,100),clean(b.preferred_language,12)||"en",clean(b.preferred_currency,3).toUpperCase()||"USD",consent?1:0,consent?now:null,consent?clean(b.consent_source,40):"",now).run();
    return json({success:true,registered:true,marketing_consent:consent},200,headers);
   }
+
+  if(url.pathname==="/api/admin/email/contacts/import"&&request.method==="POST"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(!await isAdmin(user,env))return json({error:"Administrator access required."},403,headers);
+   await ensureEmailEngineTables(env);const b=await request.json().catch(()=>({})),contacts=Array.isArray(b.contacts)?b.contacts.slice(0,100):[];
+   if(b.confirmed_permission!==true||!clean(b.source,160)||!contacts.length)return json({error:"Confirm permission to contact every person and provide the source of consent."},400,headers);
+   let imported=0,registered=0,suppressed=0,invalid=0,duplicates=0;const now=new Date().toISOString();
+   for(const item of contacts){
+    const email=clean(item?.email,254).toLowerCase(),country=clean(item?.country,100),language=clean(item?.language,12)||"en";
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){invalid++;continue;}
+    const existing=await env.DB.prepare("SELECT is_registered FROM email_contacts WHERE email=?").bind(email).first();
+    if(existing?.is_registered===1){registered++;continue;}
+    const blocked=await env.DB.prepare("SELECT email FROM email_suppressions WHERE email=?").bind(email).first();
+    if(blocked){suppressed++;continue;}
+    const result=await env.DB.prepare("INSERT OR IGNORE INTO email_contacts (email,user_uid,country,preferred_language,preferred_currency,is_registered,marketing_consent,consent_at,consent_source,updated_at) VALUES (?,NULL,?,?, 'USD',0,1,?,?,?)").bind(email,country,language,now,clean(b.source,160),now).run();
+    if(result.meta?.changes>0)imported++;else duplicates++;
+   }
+   return json({success:true,imported,registered_skipped:registered,suppressed_skipped:suppressed,invalid_skipped:invalid,duplicates_skipped:duplicates,message:"Only contacts with documented permission were imported. Registered accounts and suppressed addresses were excluded."},200,headers);
+  }
   if(url.pathname==="/api/admin/email/overview"&&request.method==="GET"){
    const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(!await isAdmin(user,env))return json({error:"Administrator access required."},403,headers);
    await ensureEmailEngineTables(env);const [registered,optedIn,suppressed,campaigns]=await Promise.all([
