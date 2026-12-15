@@ -422,6 +422,15 @@ async function companyMembership(env,uid,companyId){
 function randomHex(bytes=32){const a=crypto.getRandomValues(new Uint8Array(bytes));return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')}
 async function sha256hex(value){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,'0')).join('')}
 
+
+async function ensureEmailEngineTables(env){
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS email_contacts (email TEXT PRIMARY KEY,user_uid TEXT UNIQUE,country TEXT NOT NULL DEFAULT '',preferred_language TEXT NOT NULL DEFAULT 'en',preferred_currency TEXT NOT NULL DEFAULT 'USD',is_registered INTEGER NOT NULL DEFAULT 0,marketing_consent INTEGER NOT NULL DEFAULT 0,consent_at TEXT,consent_source TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL)").run();
+ await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_email_contacts_registered ON email_contacts(is_registered,marketing_consent)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS email_campaigns (id TEXT PRIMARY KEY,name TEXT NOT NULL,audience TEXT NOT NULL,subject TEXT NOT NULL,body TEXT NOT NULL,country TEXT NOT NULL DEFAULT '',language TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'draft',created_by TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS email_suppressions (email TEXT PRIMARY KEY,reason TEXT NOT NULL DEFAULT 'unsubscribe',created_at TEXT NOT NULL)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS translation_cache (cache_key TEXT PRIMARY KEY,source_language TEXT NOT NULL,target_language TEXT NOT NULL,original_text TEXT NOT NULL,translated_text TEXT NOT NULL,created_at TEXT NOT NULL)").run();
+}
+
 export default {async scheduled(controller,env,ctx){ctx.waitUntil(recheckExternalListings(env,20));},async fetch(request,env){
  const origin=request.headers.get("Origin")||"";const allowed=(env.ALLOWED_ORIGIN||"https://etidoz1.github.io").split(",").map(x=>x.trim()).filter(Boolean);const headers=cors(origin,allowed);if(request.method==="OPTIONS")return origin&&!allowed.includes(origin)?json({error:"Origin not allowed."},403):new Response(null,{status:204,headers});
  const url=new URL(request.url);if(url.pathname==="/health"&&request.method==="GET")return json({status:"ok",service:"AgentCoPilot property marketplace",database:!!env.DB,ai:!!env.GEMINI_API_KEY,global_search:!!env.TAVILY_API_KEY},200,headers);
@@ -731,6 +740,76 @@ if(url.pathname==="/api/owner/payment-settings"&&(request.method==="GET"||reques
     const thread=await env.DB.prepare("SELECT * FROM support_threads WHERE id=?").bind(id).first();if(!thread)return json({error:'Conversation not found.'},404,headers);if(!admin&&thread.user_uid!==user.uid)return json({error:'You cannot access this conversation.'},403,headers);
     if(request.method==='GET'){const rows=await env.DB.prepare("SELECT id,sender_role,message,created_at FROM support_messages WHERE thread_id=? ORDER BY created_at ASC LIMIT 500").bind(id).all();return json({thread:{id:thread.id,status:thread.status,user_name:thread.user_name,user_email:admin?thread.user_email:null},messages:rows.results||[]},200,headers);}
     if(request.method==='PATCH'){if(!admin)return json({error:'Administrator access required.'},403,headers);const b=await request.json(),status=clean(b.status,20);if(!['open','resolved'].includes(status))return json({error:'Invalid conversation status.'},400,headers);await env.DB.prepare("UPDATE support_threads SET status=?,updated_at=? WHERE id=?").bind(status,now,id).run();return json({success:true,status},200,headers);}
+  }
+
+  if(url.pathname==="/api/email/contacts/sync"&&request.method==="POST"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);
+   await ensureEmailEngineTables(env);const b=await request.json().catch(()=>({}));
+   const email=String(user.email||"").trim().toLowerCase();if(!email||!email.includes("@"))return json({error:"A verified account email is required."},400,headers);
+   const consent=b.marketing_consent===true,now=new Date().toISOString();
+   await env.DB.prepare("INSERT INTO email_contacts (email,user_uid,country,preferred_language,preferred_currency,is_registered,marketing_consent,consent_at,consent_source,updated_at) VALUES (?,?,?,?,?,1,?,?,?,?) ON CONFLICT(email) DO UPDATE SET user_uid=excluded.user_uid,country=excluded.country,preferred_language=excluded.preferred_language,preferred_currency=excluded.preferred_currency,is_registered=1,marketing_consent=excluded.marketing_consent,consent_at=CASE WHEN excluded.marketing_consent=1 THEN COALESCE(email_contacts.consent_at,excluded.consent_at) ELSE NULL END,consent_source=CASE WHEN excluded.marketing_consent=1 THEN excluded.consent_source ELSE '' END,updated_at=excluded.updated_at")
+    .bind(email,user.uid,clean(b.country,100),clean(b.preferred_language,12)||"en",clean(b.preferred_currency,3).toUpperCase()||"USD",consent?1:0,consent?now:null,consent?clean(b.consent_source,40):"",now).run();
+   return json({success:true,registered:true,marketing_consent:consent},200,headers);
+  }
+
+  if(url.pathname==="/api/admin/email/contacts/import"&&request.method==="POST"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(!await isAdmin(user,env))return json({error:"Administrator access required."},403,headers);
+   await ensureEmailEngineTables(env);const b=await request.json().catch(()=>({})),contacts=Array.isArray(b.contacts)?b.contacts.slice(0,100):[];
+   if(b.confirmed_permission!==true||!clean(b.source,160)||!contacts.length)return json({error:"Confirm permission to contact every person and provide the source of consent."},400,headers);
+   let imported=0,registered=0,suppressed=0,invalid=0,duplicates=0;const now=new Date().toISOString();
+   for(const item of contacts){
+    const email=clean(item?.email,254).toLowerCase(),country=clean(item?.country,100),language=clean(item?.language,12)||"en";
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){invalid++;continue;}
+    const existing=await env.DB.prepare("SELECT is_registered FROM email_contacts WHERE email=?").bind(email).first();
+    if(existing?.is_registered===1){registered++;continue;}
+    const blocked=await env.DB.prepare("SELECT email FROM email_suppressions WHERE email=?").bind(email).first();
+    if(blocked){suppressed++;continue;}
+    const result=await env.DB.prepare("INSERT OR IGNORE INTO email_contacts (email,user_uid,country,preferred_language,preferred_currency,is_registered,marketing_consent,consent_at,consent_source,updated_at) VALUES (?,NULL,?,?, 'USD',0,1,?,?,?)").bind(email,country,language,now,clean(b.source,160),now).run();
+    if(result.meta?.changes>0)imported++;else duplicates++;
+   }
+   return json({success:true,imported,registered_skipped:registered,suppressed_skipped:suppressed,invalid_skipped:invalid,duplicates_skipped:duplicates,message:"Only contacts with documented permission were imported. Registered accounts and suppressed addresses were excluded."},200,headers);
+  }
+  if(url.pathname==="/api/admin/email/overview"&&request.method==="GET"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(!await isAdmin(user,env))return json({error:"Administrator access required."},403,headers);
+   await ensureEmailEngineTables(env);const [registered,optedIn,suppressed,campaigns]=await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS total FROM email_contacts WHERE is_registered=1").first(),
+    env.DB.prepare("SELECT COUNT(*) AS total FROM email_contacts WHERE is_registered=1 AND marketing_consent=1").first(),
+    env.DB.prepare("SELECT COUNT(*) AS total FROM email_suppressions").first(),
+    env.DB.prepare("SELECT COUNT(*) AS total FROM email_campaigns").first()
+   ]);
+   return json({registered_users:registered?.total||0,registered_marketing_opt_in:optedIn?.total||0,suppressed_emails:suppressed?.total||0,draft_campaigns:campaigns?.total||0,registered_user_sync_complete:env.REGISTERED_USER_SYNC_COMPLETE==="true",live_sending_enabled:env.EMAIL_SENDING_ENABLED==="true"&&!!env.RESEND_API_KEY&&!!env.EMAIL_FROM},200,headers);
+  }
+  if(url.pathname==="/api/admin/email/campaigns"&&request.method==="GET"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(!await isAdmin(user,env))return json({error:"Administrator access required."},403,headers);
+   await ensureEmailEngineTables(env);const rows=await env.DB.prepare("SELECT id,name,audience,subject,country,language,status,created_at,updated_at FROM email_campaigns ORDER BY created_at DESC LIMIT 50").all();return json({campaigns:rows.results||[]},200,headers);
+  }
+  if(url.pathname==="/api/admin/email/campaigns"&&request.method==="POST"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(!await isAdmin(user,env))return json({error:"Administrator access required."},403,headers);
+   await ensureEmailEngineTables(env);const b=await request.json().catch(()=>({})),name=clean(b.name,100),audience=clean(b.audience,30),subject=clean(b.subject,180),body=clean(b.body,8000),country=clean(b.country,100),language=clean(b.language,12);
+   if(!name||!subject||!body||!["prospects","registered_users"].includes(audience))return json({error:"Enter a campaign name, subject, message and valid audience."},400,headers);
+   if(audience==="registered_users"&&b.confirmed_opt_in_only!==true)return json({error:"Registered-user campaigns must explicitly target opted-in members only."},400,headers);
+   const id=crypto.randomUUID(),now=new Date().toISOString();await env.DB.prepare("INSERT INTO email_campaigns (id,name,audience,subject,body,country,language,status,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?,'draft',?,?,?)").bind(id,name,audience,subject,body,country,language,user.uid,now,now).run();
+   return json({success:true,id,status:"draft",message:"Campaign saved as a draft. No email has been sent."},201,headers);
+  }
+  if(url.pathname.startsWith("/api/admin/email/campaigns/")&&url.pathname.endsWith("/send")&&request.method==="POST"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(!await isAdmin(user,env))return json({error:"Administrator access required."},403,headers);
+   return json({error:"Sending is intentionally locked until registered-user sync is verified, consent and suppression checks are complete, and the sending domain/provider are configured. This campaign remains a draft."},409,headers);
+  }
+  if(url.pathname==="/api/translate"&&request.method==="POST"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in to translate listing content."},401,headers);
+   const b=await request.json().catch(()=>({})),original=clean(b.text,6000),target=clean(b.target_language,12),source=clean(b.source_language,12)||"auto";
+   const languages={"en":"English","zh-CN":"Simplified Chinese","hi":"Hindi","fr":"French","es":"Spanish","ar":"Arabic","pt":"Portuguese","de":"German","sw":"Swahili"};
+   if(!original||!languages[target])return json({error:"Provide text and a supported target language."},400,headers);
+   if(target===source)return json({original,translated:original,source_language:source,target_language:target,machine_translated:false},200,headers);
+   await ensureEmailEngineTables(env);const cacheKey=await sha256hex(source+"|"+target+"|"+original),cached=await env.DB.prepare("SELECT translated_text FROM translation_cache WHERE cache_key=?").bind(cacheKey).first();
+   if(cached)return json({original,translated:cached.translated_text,source_language:source,target_language:target,machine_translated:true,from_cache:true,notice:"Machine translation. Review important legal, financial and property details against the original."},200,headers);
+   if(!env.GEMINI_API_KEY)return json({error:"Translation service is not configured."},503,headers);
+   const prompt="Translate the following listing text into "+languages[target]+". Preserve all names, addresses, numbers, prices, currencies, measurements, dates, URLs, reference codes and legal terms exactly. Do not add facts or summarize. Return only the translation. Text:\\n"+original;
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(env.GEMINI_MODEL||DEFAULT_MODEL)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.1,maxOutputTokens:1800}})});
+   const payload=await response.json().catch(()=>({}));if(!response.ok)return json({error:"Translation service is temporarily unavailable."},502,headers);
+   const translated=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();if(!translated)return json({error:"No translation was returned."},502,headers);
+   await env.DB.prepare("INSERT OR REPLACE INTO translation_cache (cache_key,source_language,target_language,original_text,translated_text,created_at) VALUES (?,?,?,?,?,?)").bind(cacheKey,source,target,original,translated,new Date().toISOString()).run();
+   return json({original,translated,source_language:source,target_language:target,machine_translated:true,from_cache:false,notice:"Machine translation. Review important legal, financial and property details against the original."},200,headers);
   }
   if(url.pathname==="/api/generate"&&request.method==="POST"){const user=await currentUser(request,env);if(!user)return json({error:"Please sign in to use listing generation."},401,headers);const b=await request.json(),prompt=clean(b.prompt,12000);if(!prompt)return json({error:"Please provide property information."},400,headers);return json({result:await listingCopy(env,prompt)},200,headers);}
   return json({error:"Not found."},404,headers);

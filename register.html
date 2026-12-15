@@ -28,6 +28,18 @@
                 <input type="text" id="name" placeholder="Full Name" required>
                 <input type="email" id="email" placeholder="Email address" required>
                 <select id="country" autocomplete="country-name" required aria-label="Country"><option value="">Select your country</option></select>
+                <label for="preferredLanguage" style="display:block;text-align:left;font-size:.85rem;margin:0 0 7px">Preferred language</label>
+                <select id="preferredLanguage" required aria-label="Preferred language">
+                  <option value="en">English</option><option value="zh-CN">简体中文 (Simplified Chinese)</option><option value="hi">हिन्दी (Hindi)</option><option value="fr">Français</option><option value="es">Español</option><option value="ar">العربية</option><option value="pt">Português</option><option value="de">Deutsch</option><option value="sw">Kiswahili</option>
+                </select>
+                <label for="preferredCurrency" style="display:block;text-align:left;font-size:.85rem;margin:0 0 7px">Preferred display currency</label>
+                <select id="preferredCurrency" required aria-label="Preferred display currency">
+                  <option value="USD">USD — US Dollar</option><option value="NGN">NGN — Nigerian Naira</option><option value="CNY">CNY — Chinese Yuan</option><option value="INR">INR — Indian Rupee</option><option value="GBP">GBP — British Pound</option><option value="EUR">EUR — Euro</option><option value="AED">AED — UAE Dirham</option><option value="CAD">CAD — Canadian Dollar</option><option value="AUD">AUD — Australian Dollar</option><option value="ZAR">ZAR — South African Rand</option><option value="KES">KES — Kenyan Shilling</option><option value="GHS">GHS — Ghanaian Cedi</option>
+                </select>
+                <label style="display:flex;gap:9px;align-items:flex-start;text-align:left;font-size:.82rem;margin:8px 0 14px;color:var(--text-muted)">
+                  <input id="marketingConsent" type="checkbox" style="width:auto;margin:3px 0 0">
+                  <span>Send me optional AgentCoPilot product news and marketplace updates. I can unsubscribe at any time.</span>
+                </label>
                 <label for="accountType" style="display:block;text-align:left;font-size:.85rem;margin:0 0 7px">Account type</label>
                 <select id="accountType" required><option value="individual">Individual account</option><option value="company">Company account</option></select>
                 <section id="companyFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px">
@@ -77,6 +89,16 @@
         const countrySelect = document.getElementById("country");
         countries.sort((a,b) => a[1].localeCompare(b[1]));
         countries.forEach(([code,name]) => { const option=document.createElement("option"); option.value=name; option.textContent=name; option.dataset.code=code; countrySelect.appendChild(option); });
+        const browserLanguage = (navigator.languages && navigator.languages[0] || navigator.language || 'en').toLowerCase();
+        const languageSelect = document.getElementById('preferredLanguage');
+        const supportedLanguages = Array.from(languageSelect.options).map(option => option.value.toLowerCase());
+        const browserMatch = supportedLanguages.find(code => browserLanguage === code || browserLanguage.startsWith(code + '-'));
+        if (browserMatch) languageSelect.value = languageSelect.options.find(option => option.value.toLowerCase() === browserMatch)?.value || 'en';
+        const currencyByCountry = {NG:'NGN',CN:'CNY',IN:'INR',GB:'GBP',US:'USD',CA:'CAD',AU:'AUD',ZA:'ZAR',KE:'KES',GH:'GHS'};
+        countrySelect.addEventListener('change', () => {
+          const code = countrySelect.selectedOptions[0]?.dataset.code || '';
+          if (currencyByCountry[code]) document.getElementById('preferredCurrency').value = currencyByCountry[code];
+        });
 
         const accountType=document.getElementById('accountType'),companyFields=document.getElementById('companyFields');
         function toggleCompanyFields(){const isCompany=accountType.value==='company';companyFields.hidden=!isCompany;['companyName','companyCategory','companyDescription'].forEach(id=>document.getElementById(id).required=isCompany);}
@@ -90,6 +112,9 @@
             const countrySelect = document.getElementById('country');
             const country = countrySelect.value;
             const countryCode = countrySelect.selectedOptions[0]?.dataset.code || "";
+            const preferredLanguage = document.getElementById('preferredLanguage').value || 'en';
+            const preferredCurrency = document.getElementById('preferredCurrency').value || 'USD';
+            const marketingConsent = document.getElementById('marketingConsent').checked;
             const accountType = document.getElementById('accountType').value;
             const companyDraft = accountType==='company' ? {
               name:document.getElementById('companyName').value.trim(),registration_number:document.getElementById('companyReg').value.trim(),
@@ -115,11 +140,24 @@
                     email: email,
                     country: country,
                     countryCode: countryCode,
+                    preferredLanguage: preferredLanguage,
+                    preferredCurrency: preferredCurrency,
+                    marketingConsent: marketingConsent,
+                    ...(marketingConsent ? { marketingConsentAt: new Date().toISOString(), marketingConsentSource: "registration" } : {}),
                     role: "user",
                     accountType: accountType,
                     ...(companyDraft ? { companyDraft } : {}),
                     createdAt: new Date().toISOString()
                 });
+
+                // Register this verified account in the email suppression/audience registry. Consent is optional.
+                try {
+                    await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/email/contacts/sync", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + await user.getIdToken() },
+                        body: JSON.stringify({ country, preferred_language: preferredLanguage, preferred_currency: preferredCurrency, marketing_consent: marketingConsent, consent_source: "registration" })
+                    });
+                } catch (syncError) { console.warn("Email preference sync will retry at next sign-in.", syncError); }
 
                 // Require proof that the user controls this email address before access.
                 await sendEmailVerification(user, { url: window.location.origin + "/Agentcopilot-html/verify-email.html", handleCodeInApp: false });
@@ -132,5 +170,5 @@
             }
         });
     </script>
-<script src="./theme-sync.js"></script></body>
+<script src="./theme-sync.js"></script><script src="./localization.js"></script></body>
 </html>
