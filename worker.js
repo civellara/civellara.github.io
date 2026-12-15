@@ -448,7 +448,7 @@ async function ensureEmailEngineTables(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS email_delivery_events (id TEXT PRIMARY KEY,provider_message_id TEXT NOT NULL,event_type TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',campaign_id TEXT NOT NULL DEFAULT '',payload_json TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL)").run();
  for(const statement of ["ALTER TABLE email_campaigns ADD COLUMN scheduled_at TEXT","ALTER TABLE email_campaigns ADD COLUMN sent_at TEXT","ALTER TABLE email_campaigns ADD COLUMN sent_count INTEGER NOT NULL DEFAULT 0","ALTER TABLE email_campaigns ADD COLUMN failed_count INTEGER NOT NULL DEFAULT 0","ALTER TABLE email_campaigns ADD COLUMN approved_by TEXT","ALTER TABLE email_campaigns ADD COLUMN approved_at TEXT"]) { try { await env.DB.prepare(statement).run(); } catch (_) {} }
 }
-async function emailRegistryComplete(env){await ensureEmailEngineTables(env);const row=await env.DB.prepare("SELECT setting_value FROM email_engine_settings WHERE setting_key=?").bind("registered_sync_complete").first();return row?.setting_value==="true"||await emailRegistryComplete(env);}
+async function emailRegistryComplete(env){await ensureEmailEngineTables(env);const row=await env.DB.prepare("SELECT setting_value FROM email_engine_settings WHERE setting_key=?").bind("registered_sync_complete").first();return row?.setting_value==="true"||env.REGISTERED_USER_SYNC_COMPLETE==="true";}
 
 
 export default {async scheduled(controller,env,ctx){ctx.waitUntil(recheckExternalListings(env,20));ctx.waitUntil(processDueEmailCampaigns(env));},async fetch(request,env){
