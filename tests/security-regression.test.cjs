@@ -107,3 +107,21 @@ test('email engine protects existing accounts and requires consent, suppression 
   assert.ok(read('admin.html').includes('email-engine.html'));
   assert.ok(read('wrangler.toml').includes('*/5 * * * *'));
 });
+
+
+test('referral rewards require server-side review and extend existing premium entitlement', () => {
+  const worker = read('worker.js');
+  assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS referral_records'));
+  assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS referral_rewards'));
+  assert.ok(worker.includes('Date.now()-Date.parse(referral.created_at)<7*86400000'));
+  assert.ok(worker.includes('evidence.length<30||activityDays<2||activityTypes<2'));
+  assert.ok(worker.includes('Math.floor(qualified/5)'));
+  assert.ok(worker.includes('30*86400000'));
+  assert.ok(worker.includes('ON CONFLICT(user_uid) DO UPDATE SET status=\\'active\\',expires_at=excluded.expires_at'));
+  assert.ok(worker.includes('owner.user_uid===user.uid'));
+  assert.ok(worker.includes('url.pathname==="/api/admin/referrals/review"'));
+  const registration = read('register.html');
+  assert.ok(registration.includes('/api/referrals/claim'));
+  const dashboard = read('referrals.html');
+  assert.ok(dashboard.includes('/api/admin/referrals'));
+});
