@@ -775,7 +775,7 @@ if(url.pathname==="/api/owner/payment-settings"&&(request.method==="GET"||reques
    let imported=0,registered=0,suppressed=0,invalid=0,duplicates=0;const now=new Date().toISOString();
    for(const item of contacts){
     const email=clean(item?.email,254).toLowerCase(),country=clean(item?.country,100),language=clean(item?.language,12)||"en";
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){invalid++;continue;}
+    if(!email.includes("@")||!email.includes(".")||email.includes(" ")){invalid++;continue;}
     const existing=await env.DB.prepare("SELECT is_registered FROM email_contacts WHERE email=?").bind(email).first();
     if(existing?.is_registered===1){registered++;continue;}
     const blocked=await env.DB.prepare("SELECT email FROM email_suppressions WHERE email=?").bind(email).first();
