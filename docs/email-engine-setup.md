@@ -38,4 +38,4 @@ A Cloudflare `workers.dev` hostname is suitable for hosting the API, but it is n
 - Bounces and complaints are added to the suppression table.
 - Scheduled campaigns are processed in batches by the five-minute Worker Cron trigger.
 
-Do not mark `REGISTERED_USER_SYNC_COMPLETE=true` until the complete existing Firebase Authentication user list has been reconciled. Do not send campaigns to scraped, purchased or guessed addresses.
+Use the owner-only reconciliation panel in Email Campaign Centre to import the existing Firebase Authentication user email export in batches of up to 500. Tick the completion box only on the final batch after checking the export is complete. The Worker records this confirmation in D1; alternatively, the `REGISTERED_USER_SYNC_COMPLETE` variable can be used as a controlled override. Do not mark the directory complete until the full existing user list has been reconciled. Do not send campaigns to scraped, purchased or guessed addresses.
