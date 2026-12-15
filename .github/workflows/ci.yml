@@ -1,4 +1,4 @@
-name: AgentCoPilot CI and Worker Deploy
+name: AgentCoPilot Regression Tests
 on:
   push:
     branches: [main]
@@ -16,19 +16,7 @@ jobs:
       - run: npm ci
       - run: npm test
 
-  deploy-worker:
-    name: Deploy Cloudflare Worker
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Deploy Worker after tests pass
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+# Production Worker deployment is handled by the Cloudflare Workers Builds
+# integration connected to this repository. Keeping deployment out of this
+# workflow avoids a second deployment path and does not require a duplicate
+# Cloudflare API token in GitHub Actions.
