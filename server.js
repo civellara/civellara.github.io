@@ -70,7 +70,7 @@ app.use(express.json({ limit: '1mb' }));
 app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
-    service: 'AgentCopilot AI backend',
+    service: 'Civellara AI backend',
     configured: Boolean(API_KEY)
   });
 });
@@ -125,5 +125,5 @@ app.post('/api/generate', requireFirebaseUser, limitGeneration, async (req, res)
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`AgentCopilot AI backend listening on port ${PORT}`);
+  console.log(`Civellara AI backend listening on port ${PORT}`);
 });

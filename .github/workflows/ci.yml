@@ -1,4 +1,4 @@
-name: AgentCoPilot Regression Tests
+name: Civellara Regression Tests
 on:
   push:
     branches: [main]

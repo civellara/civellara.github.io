@@ -1,6 +1,6 @@
-# AgentCoPilot
+# Civellara
 
-AgentCoPilot is an AI-assisted real-estate web application focused on property discovery and marketplace workflows.
+Civellara is a global marketplace connecting people with property, websites, companies and business opportunities, supported by AI-assisted discovery and trust-focused workflows.
 
 - **Live application:** https://etidoz1.github.io/Agentcopilot-html/
 - **Repository:** https://github.com/etidoz1/Agentcopilot-html

@@ -1,7 +1,7 @@
 {
   "name": "agentcopilot-html",
   "version": "1.0.0",
-  "description": "AgentCopilot web app and AI backend",
+  "description": "Civellara global marketplace and AI backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

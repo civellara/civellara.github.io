@@ -43,7 +43,7 @@ function showPremiumBadge(daysRemaining) {
         <circle cx="32" cy="32" r="21.5" fill="none" stroke="#f6d98b" stroke-width="1.5"/>
         <path d="M19 32.5 27.5 41 45.5 22.5" fill="none" stroke="#3b9cff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <div class="acp-copy"><span class="acp-title">AGENTCOPILOT</span><span class="acp-subtitle">✦ PREMIUM MEMBER ✦</span></div>
+      <div class="acp-copy"><span class="acp-title">CIVELLARA</span><span class="acp-subtitle">✦ PREMIUM MEMBER ✦</span></div>
       <div class="acp-status">${daysRemaining} day${daysRemaining===1?'':'s'} remaining</div>
     </div>`;
   document.body.prepend(banner);

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document gives reviewers a concise map of the AgentCoPilot repository and explains what its existing tests do and do not establish.
+This document gives reviewers a concise map of the Civellara application repository and explains what its existing tests do and do not establish.
 
 ## Repository map
 

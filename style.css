@@ -149,7 +149,7 @@ tr:last-child td { border-bottom: none; }
 }
 
 
-/* AgentCoPilot workspace: original dark real-estate/business doodle wallpaper.
+/* Civellara workspace: original dark real-estate/business doodle wallpaper.
    The public landing page (index.html) does not load this stylesheet and remains unchanged. */
 body {
     background-color: #080D14;
@@ -411,15 +411,15 @@ html[data-theme="light"] .account-page .profile-security-note{color:#64748b!impo
 html[data-theme="light"] .account-page h1{color:#0f172a!important;-webkit-text-fill-color:#0f172a!important;font-weight:800!important;opacity:1!important}
 html[data-theme="light"] .account-page .account-eyebrow{color:#475569!important;-webkit-text-fill-color:#475569!important}
 
-/* Official AgentCoPilot brand image */
+/* Official Civellara brand image */
 /* Legacy logo background removed: the sidebar logo is rendered by the img element only. */
 
-/* Official AgentCoPilot sidebar logo: use the image element, never stack it over the old home icon. */
+/* Official Civellara sidebar logo: use the image element, never stack it over the old home icon. */
 .sidebar img.logo-icon{display:block!important;width:38px!important;height:38px!important;min-width:38px!important;object-fit:contain!important;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;background-image:none!important;flex:0 0 38px!important}
 .sidebar img.logo-icon+i,.sidebar .logo-icon i{display:none!important}
 
 
-/* AgentCoPilot blue brand system: shared primary actions and interactive states. */
+/* Civellara blue brand system: shared primary actions and interactive states. */
 :root{--brand-blue:#68a9ff;--brand-blue-strong:#3b82f6;--brand-blue-soft:rgba(104,169,255,.16)}
 button.btn-primary,.btn-primary,a.btn-primary,.btn.primary,button.primary,.primary-button,.primary-btn,.submit-btn,.profile-edit-button,.contact button,input[type=submit],button[type=submit]{background:linear-gradient(135deg,#68a9ff,#3b82f6)!important;color:#071321!important;border-color:#3b82f6!important}
 button.btn-primary:hover,.btn-primary:hover,a.btn-primary:hover,.btn.primary:hover,button.primary:hover,.primary-button:hover,.primary-btn:hover,.submit-btn:hover,.profile-edit-button:hover,.contact button:hover,input[type=submit]:hover,button[type=submit]:hover{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}

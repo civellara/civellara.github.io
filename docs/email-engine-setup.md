@@ -1,4 +1,4 @@
-# AgentCoPilot email engine deployment
+# Civellara email engine deployment
 
 The email campaign centre is intentionally safe-by-default. Draft creation and audience imports do not send email.
 
@@ -12,7 +12,7 @@ Add these as Worker secrets (never commit them or put them in browser code):
 
 ## Required Worker variables
 
-- `EMAIL_FROM`: verified sender, for example `AgentCoPilot <updates@your-domain.example>`.
+- `EMAIL_FROM`: verified sender, for example `Civellara <updates@your-domain.example>`.
 - `EMAIL_REPLY_TO`: optional monitored reply address.
 - `EMAIL_SENDING_ENABLED`: leave `false` until sender verification and test delivery are complete; set to `true` only when ready.
 - `REGISTERED_USER_SYNC_COMPLETE`: leave `false` until every existing Firebase Authentication account has been reconciled into the Worker email registry. This prevents prospect-acquisition campaigns from reaching legacy members whose accounts have not yet signed in since the sync feature was added.

@@ -1,11 +1,11 @@
-/* AgentCoPilot language preference foundation. UI and listing translations are loaded by feature modules. */
+/* Civellara language preference foundation. UI and listing translations are loaded by feature modules. */
 (function () {
   "use strict";
   const supported = [
     ["en", "English"], ["zh-CN", "简体中文"], ["hi", "हिन्दी"], ["fr", "Français"],
     ["es", "Español"], ["ar", "العربية"], ["pt", "Português"], ["de", "Deutsch"], ["sw", "Kiswahili"]
   ];
-  const key = "agentcopilot.language";
+  const key = "Civellara.language";
   const saved = (() => { try { return localStorage.getItem(key); } catch (_) { return null; } })();
   const browser = (navigator.languages && navigator.languages[0] || navigator.language || "en").toLowerCase();
   const match = supported.find(([code]) => browser === code.toLowerCase() || browser.startsWith(code.toLowerCase() + "-"));
@@ -16,7 +16,7 @@
     document.documentElement.lang = next;
     document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
     try { localStorage.setItem(key, next); } catch (_) {}
-    window.dispatchEvent(new CustomEvent("agentcopilot:languagechange", { detail: { language: next } }));
+    window.dispatchEvent(new CustomEvent("Civellara:languagechange", { detail: { language: next } }));
     if (select) select.value = next;
   }
   const wrapper = document.createElement("label");
