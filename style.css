@@ -149,15 +149,17 @@ tr:last-child td { border-bottom: none; }
 }
 
 
-/* AgentCopilot architectural workspace backdrop */
+/* AgentCoPilot workspace: original dark real-estate/business doodle wallpaper.
+   The public landing page (index.html) does not load this stylesheet and remains unchanged. */
 body {
     background-color: #080D14;
     background-image:
-        linear-gradient(115deg, rgba(5, 10, 18, 0.91), rgba(5, 10, 18, 0.82)),
-        url("https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2400&q=85");
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
+        linear-gradient(115deg, rgba(5, 10, 18, 0.90), rgba(5, 10, 18, 0.86)),
+        url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22420%22%20height%3D%22360%22%20viewBox%3D%220%200%20420%20360%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%238290a1%22%20stroke-width%3D%221.45%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20opacity%3D%22.42%22%3E%3Cpath%20d%3D%22M24%2060%2052%2038l28%2022v35H24z%20M18%2060h68%20M44%2095V73h17v22%20M37%2071h8m14%200h8%22%2F%3E%3Cpath%20d%3D%22M154%2032h42v54h-42z%20M163%2043h24m-24%209h24m-24%209h17%20M163%2074h12%22%2F%3E%3Cpath%20d%3D%22M280%2042c-13%200-23%2010-23%2023%200%2017%2023%2039%2023%2039s23-22%2023-39c0-13-10-23-23-23z%20M280%2057a8%208%200%201%200%200%2016%208%208%200%200%200%200-16z%22%2F%3E%3Cpath%20d%3D%22M350%2048h43v33h-43z%20M350%2057h43%20M357%2065h15m-15%207h25%22%2F%3E%3Cpath%20d%3D%22M35%20190h48v36H35z%20M35%20199h48%20M43%20207h15v12H43z%20M64%20207h12m-12%206h12%22%2F%3E%3Cpath%20d%3D%22M157%20166h49v39h-49z%20M169%20166v-10h25v10%20M157%20179h49%20M177%20188h10%22%2F%3E%3Cpath%20d%3D%22M280%20170c-16%200-28%2012-28%2028%200%2016%2012%2028%2028%2028s28-12%2028-28c0-16-12-28-28-28z%20M280%20180v36m-18-18h36%20M266%20182l28%2028m0-28-28%2028%22%2F%3E%3Cpath%20d%3D%22M353%20174h42v50h-42z%20M363%20185h22m-22%208h22m-22%208h15%22%2F%3E%3Cpath%20d%3D%22M21%20294h54v35H21z%20M21%20304h54%20M30%20313h14v10H30z%20M51%20313h15%22%2F%3E%3Cpath%20d%3D%22M150%20278h55v43h-55z%20M150%20289h55%20M160%20300h13v12h-13z%20M180%20301h15m-15%207h15%22%2F%3E%3Cpath%20d%3D%22M278%20276c-15%200-27%2012-27%2027s12%2027%2027%2027%2027-12%2027-27-12-27-27-27z%20M278%20286v17l12%208%22%2F%3E%3Cpath%20d%3D%22M350%20286l22-12%2022%2012v34h-44z%20M344%20286h56%20M365%20320v-20h14v20%22%2F%3E%3Cpath%20d%3D%22M108%20123l10-10%2010%2010-10%2010z%20M116%20113v-8m-8%2018h-8m28%200h8%20M225%20112l4%209%2010%202-7%207%202%2010-9-5-9%205%202-10-7-7%2010-2z%20M98%20247c-8-10-22%200-12%2011l12%2010%2012-10c10-11-4-21-12-11z%20M225%20248h26v21h-26z%20M230%20243h16v5%20M238%20269v8m-8%200h16%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    background-size: cover, 420px 360px;
+    background-position: center, top left;
+    background-repeat: no-repeat, repeat;
+    background-attachment: fixed, fixed;
 }
 .sidebar {
     background-color: rgba(3, 7, 13, 0.94);
