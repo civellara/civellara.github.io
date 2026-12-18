@@ -1,6 +1,6 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const base=path.resolve(__dirname,'..');const worker=fs.readFileSync(path.join(base,'worker.js'),'utf8');const client=fs.readFileSync(path.join(base,'script.js'),'utf8');
 test('Firebase Firestore owner role is preserved by the Worker',()=>{assert.match(worker,/return role===\"owner\"\?\"owner\":role===\"admin\"\?\"admin\":\"user\"/);});
-test('Firebase Firestore is checked before the temporary Cloudflare owner fallback',()=>{assert.ok(worker.indexOf('firestore.googleapis.com')>=0);assert.ok(worker.indexOf('env.OWNER_EMAIL')>worker.indexOf('firestore.googleapis.com'));});
+test('Firebase Firestore is the only role source; Cloudflare email fallback is paused',()=>{assert.ok(worker.includes('firestore.googleapis.com'));assert.doesNotMatch(worker,/env\.OWNER_EMAIL/);});
 test('admin authority is disabled by a server-side pause override',()=>{assert.match(worker,/admin_access_overrides/);assert.match(worker,/row\.status!==\"paused\"/);});
 test('only owner can change admin access and cannot target own UID',()=>{assert.match(worker,/userRole\(user,env\)!==\"owner\"/);assert.match(worker,/uid===user\.uid/);assert.match(worker,/\[\"paused\",\"active\"\]/);});
 test('frontend obtains effective role from the authenticated Worker API',()=>{assert.match(client,/api\(\"\/api\/account\/access\"\)/);});
