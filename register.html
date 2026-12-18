@@ -42,7 +42,8 @@
                   <span>Send me optional Civellara product news and marketplace updates. I can unsubscribe at any time.</span>
                 </label>
                 <label for="accountType" style="display:block;text-align:left;font-size:.85rem;margin:0 0 7px">Account type</label>
-                <select id="accountType" required><option value="individual">Individual account</option><option value="company">Company account</option></select>
+                <select id="accountType" required><option value="individual">Individual account</option><option value="freelancer">Freelancer / job seeker</option><option value="employer">Employer / recruiter</option><option value="company">Company account</option></select>
+                 <section id="jobAccountFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px"><strong id="jobAccountTitle" style="display:block;margin-bottom:8px">Professional account</strong><p id="jobAccountHint" style="font-size:.82rem;color:var(--text-muted);margin:0">You can complete your professional profile after verifying your email.</p></section>
                 <section id="companyFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px">
                   <strong style="display:block;margin-bottom:10px">Company information</strong>
                   <input id="companyName" type="text" placeholder="Registered company name">
@@ -101,9 +102,8 @@
           if (currencyByCountry[code]) document.getElementById('preferredCurrency').value = currencyByCountry[code];
         });
 
-        const accountType=document.getElementById('accountType'),companyFields=document.getElementById('companyFields');
-        function toggleCompanyFields(){const isCompany=accountType.value==='company';companyFields.hidden=!isCompany;['companyName','companyCategory','companyDescription'].forEach(id=>document.getElementById(id).required=isCompany);}
-        accountType.addEventListener('change',toggleCompanyFields);toggleCompanyFields();
+        const accountType=document.getElementById('accountType'),companyFields=document.getElementById('companyFields'),jobAccountFields=document.getElementById('jobAccountFields');
+        function toggleCompanyFields(){const isCompany=accountType.value==='company',jobType=['freelancer','employer'].includes(accountType.value);companyFields.hidden=!isCompany;jobAccountFields.hidden=!jobType;document.getElementById('jobAccountTitle').textContent=accountType.value==='freelancer'?'Freelancer / job seeker account':'Employer / recruiter account';document.getElementById('jobAccountHint').textContent=accountType.value==='freelancer'?'Build a professional profile, showcase your skills and apply for opportunities.':'Create an employer profile, publish vacancies and review applicants after job moderation.';['companyName','companyCategory','companyDescription'].forEach(id=>document.getElementById(id).required=isCompany);}accountType.addEventListener('change',toggleCompanyFields);toggleCompanyFields();
 
         document.getElementById('register-form').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -147,6 +147,8 @@
                     ...(marketingConsent ? { marketingConsentAt: new Date().toISOString(), marketingConsentSource: "registration" } : {}),
                     role: "user",
                     accountType: accountType,
+                    ...(accountType==="freelancer" ? { jobSeekerProfile: { status: "profile_incomplete", country, preferredLanguage } } : {}),
+                    ...(accountType==="employer" ? { employerProfile: { status: "profile_incomplete", country } } : {}),
                     ...(companyDraft ? { companyDraft } : {}),
                     createdAt: new Date().toISOString()
                 });
@@ -174,7 +176,7 @@
                 } catch (syncError) { console.warn("Email preference sync will retry at next sign-in.", syncError); }
 
                 // Require proof that the user controls this email address before access.
-                await sendEmailVerification(user, { url: window.location.origin + "/Agentcopilot-html/verify-email.html", handleCodeInApp: false });
+                await sendEmailVerification(user, { url: window.location.origin + "/verify-email.html", handleCodeInApp: false });
                 await signOut(auth);
                 window.location.href = "./verify-email.html?sent=1";
             } catch (error) {
