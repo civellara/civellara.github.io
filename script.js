@@ -47,7 +47,7 @@ async function loadProfilePage(user, role){
  try{
   const ref=doc(db,'users',user.uid),snap=await getDoc(ref),data=snap.exists()?snap.data():{};
   let name=String(data.name||user.displayName||''),country=String(data.country||''),email=String(user.email||data.email||'Not available');
-  const roleLabel=String(data.role||role||'user').replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  const roleLabel=String(role||data.role||'user').replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
   const created=data.createdAt?new Date(data.createdAt).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'}):'Not available';
   setupProfileShortcut(user,data);
   const render=()=>{
