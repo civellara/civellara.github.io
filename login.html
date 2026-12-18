@@ -75,12 +75,15 @@
                 const language = profileData.preferredLanguage || supported.find(code => browserLang === code.toLowerCase() || browserLang.startsWith(code.toLowerCase() + "-")) || "en";
                 try {
                     await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/email/contacts/sync", {
-                        method: "POST",
+                        methoi: "POST",
                         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + await credential.user.getIdToken() },
                         body: JSON.stringify({ country: profileData.country || "", preferred_language: language, preferred_currency: profileData.preferredCurrency || "USD", marketing_consent: profileData.marketingConsent === true, consent_source: profileData.marketingConsent === true ? "account-preference" : "" })
                     });
                 } catch (syncError) { console.warn("Account registry sync will retry at next sign-in.", syncError); }
-                const role = String(profileData.role || "user").toLowerCase();
+                const accessResponse = await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/account/access", { headers: { "Authorization": "Bearer " + await credential.user.getIdToken(true) } });
+                const accessData = await accessResponse.json().catch(() => ({}));
+                if (!accessResponse.ok) throw new Error(accessData.error || "We could not verify your account access. Please try again.");
+                const role = String(accessData.role || "user").toLowerCase();
                 let companyAccount=profile.exists() && profile.data().accountType === "company";
                 try { const r=await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/company/me",{headers:{Authorization:"Bearer "+await credential.user.getIdToken()}}); if(r.ok){const d=await r.json();companyAccount=companyAccount||!!d.company;} } catch (_) {}
                 window.location.replace(["admin", "owner"].includes(role) ? "./admin.html" : (companyAccount ? "./company.html" : "./dashboard.html"));
