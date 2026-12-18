@@ -29,10 +29,11 @@ async function currentUser(request,env,requireVerified=true){
 }
 
 async function userRole(user,env){
+ const url="https://firestore.googleapis.com/v1/projects/agentcopilot-98817/databases/(default)/documents/users/"+encodeURIComponent(user.uid);
+ try{const r=await fetch(url,{headers:{Authorization:"Bearer "+user.token}});if(r.ok){const d=await r.json();const role=String(d.fields?.role?.stringValue||"user").toLowerCase();return role==="owner"?"owner":role==="admin"?"admin":"user";}}catch{}
  const ownerEmail=String(env.OWNER_EMAIL||"").trim().toLowerCase();
  if(ownerEmail&&String(user.email||"").trim().toLowerCase()===ownerEmail)return "owner";
- const url="https://firestore.googleapis.com/v1/projects/agentcopilot-98817/databases/(default)/documents/users/"+encodeURIComponent(user.uid);
- try{const r=await fetch(url,{headers:{Authorization:"Bearer "+user.token}});if(!r.ok)return "user";const d=await r.json();const role=String(d.fields?.role?.stringValue||"user").toLowerCase();return role==="owner"?"owner":role==="admin"?"admin":"user";}catch{return "user";}
+ return "user";
 }
 async function adminAccessTable(env){await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_access_overrides (user_uid TEXT PRIMARY KEY,status TEXT NOT NULL CHECK(status IN ('active','paused')),updated_at TEXT NOT NULL,updated_by TEXT NOT NULL)").run();}
 async function isAdmin(user,env){const role=await userRole(user,env);if(role==="owner")return true;if(role!=="admin")return false;await adminAccessTable(env);const row=await env.DB.prepare("SELECT status FROM admin_access_overrides WHERE user_uid=?").bind(user.uid).first();return !row||row.status!=="paused";}
