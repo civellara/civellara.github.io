@@ -13,4 +13,4 @@ Disallow: /login.html
 Disallow: /register.html
 Disallow: /verify-email.html
 
-Sitemap: https://etidoz1.github.io/Agentcopilot-html/sitemap.xml
+Sitemap: https://civellara.github.io/sitemap.xml

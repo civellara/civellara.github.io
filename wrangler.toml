@@ -8,7 +8,7 @@ crons = ["*/5 * * * *"]
 
 [vars]
 GEMINI_MODEL = "gemini-3.5-flash-lite"
-ALLOWED_ORIGIN = "https://etidoz1.github.io"
+ALLOWED_ORIGIN = "https://etidoz1.github.io,https://civellara.github.io"
 
 [[d1_databases]]
 binding = "DB"
@@ -17,7 +17,7 @@ database_id = "d10da4dc-0aa1-4d49-84b5-8b22330bc5b6"
 
 [previews.vars]
 GEMINI_MODEL = "gemini-3.5-flash-lite"
-ALLOWED_ORIGIN = "https://etidoz1.github.io"
+ALLOWED_ORIGIN = "https://etidoz1.github.io,https://civellara.github.io"
 
 [[previews.d1_databases]]
 binding = "DB"
