@@ -415,7 +415,7 @@ html[data-theme="light"] .account-page .account-eyebrow{color:#475569!important;
 /* Legacy logo background removed: the sidebar logo is rendered by the img element only. */
 
 /* Official Civellara sidebar logo: use the image element, never stack it over the old home icon. */
-.sidebar img.logo-icon{display:block!important;width:38px!important;height:38px!important;min-width:38px!important;object-fit:contain!important;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;background-image:none!important;flex:0 0 38px!important}
+.sidebar img.logo-icon{display:block!important;width:56px!important;height:56px!important;min-width:56px!important;object-fit:contain!important;padding:0!important;border:0!important;border-radius:10px!important;background:transparent!important;background-image:none!important;flex:0 0 56px!important}
 .sidebar img.logo-icon+i,.sidebar .logo-icon i{display:none!important}
 
 
