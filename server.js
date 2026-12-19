@@ -16,7 +16,7 @@ function decodeBase64Url(value) {
 }
 async function requireFirebaseUser(req, res, next) {
   try {
-    const token = String(req.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim();
+    const token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
     const parts = token.split('.');
     if (parts.length !== 3) return res.status(401).json({ error: 'Sign in to use AI generation.' });
     const header = JSON.parse(decodeBase64Url(parts[0]).toString('utf8'));
@@ -25,7 +25,7 @@ async function requireFirebaseUser(req, res, next) {
     if (header.alg !== 'RS256' || !header.kid || claims.aud !== 'agentcopilot-98817' ||
         claims.iss !== 'https://securetoken.google.com/agentcopilot-98817' ||
         !claims.sub || claims.sub.length > 128 || !claims.exp || claims.exp <= now ||
-        claims.iat > now + 60 || !claims.auth_time) {
+        claims.iat > now + 60 || !claims.auth_time || claims.email_verified !== true) {
       return res.status(401).json({ error: 'Your sign-in session is invalid or expired.' });
     }
     if (!firebaseCerts || firebaseCertExpires < Date.now()) {
@@ -63,7 +63,7 @@ function limitGeneration(req, res, next) {
 app.use(cors({
   origin: process.env.ALLOWED_ORIGIN
     ? process.env.ALLOWED_ORIGIN.split(',').map((value) => value.trim())
-    : ['https://etidoz1.github.io']
+    : ['https://etidoz1.github.io', 'https://civellara.github.io']
 }));
 app.use(express.json({ limit: '1mb' }));
 

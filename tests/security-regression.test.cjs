@@ -83,7 +83,9 @@ test('legacy Render Gemini endpoint requires Firebase auth and limits quota use'
   assert.ok(server.includes("app.post('/api/generate', requireFirebaseUser, limitGeneration"));
   assert.ok(server.includes('crypto.verify(\'RSA-SHA256\''));
   assert.ok(server.includes('entry.count >= 20'));
-  assert.ok(server.includes("['https://etidoz1.github.io']"));
+  assert.ok(server.includes("https://civellara.github.io"));
+  assert.ok(server.includes("replace(/^Bearer\\s+/i, '')"), 'Bearer header must be parsed correctly');
+  assert.ok(server.includes('claims.email_verified !== true'), 'verified email is required');
   assert.ok(!server.includes(': true'));
 });
 
