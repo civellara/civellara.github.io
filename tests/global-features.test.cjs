@@ -11,3 +11,14 @@ test('email campaign centre uses authenticated admin endpoints and does not send
 test('marketplace listing cards offer translation and a way back to original text',()=>{const s=read('marketplace.js');assert.ok(s.includes('data-translate-listing'));assert.ok(s.includes('data-show-original'));assert.ok(s.includes('window.AgentCoPilotLanguage'));assert.ok(s.includes('/api/translate'));});
 
 test('internal marketplace review page is validly excluded from search indexing',()=>{const page=read('market-review.html'),robots=read('robots.txt');assert.ok(page.includes('<meta name=\"robots\" content=\"noindex,nofollow\">'));assert.ok(robots.includes('Disallow: /market-review.html'));});
+
+
+test('public sitemap pages use Civellara canonical URLs and valid SEO metadata',()=>{
+  const urls={'index.html':'https://civellara.github.io/','discover.html':'https://civellara.github.io/discover.html','market-hub.html':'https://civellara.github.io/market-hub.html','jobs.html':'https://civellara.github.io/jobs.html','contact.html':'https://civellara.github.io/contact.html','faq.html':'https://civellara.github.io/faq.html'};
+  const sitemap=read('sitemap.xml');
+  for(const [page,url] of Object.entries(urls)){assert.ok(sitemap.includes(url),page+' sitemap URL');assert.ok(read(page).includes('<link rel="canonical" href="'+url+'">'),page+' canonical');}
+  for(const page of ['contact.html','discover.html'])assert.ok(read(page).includes('<meta name="robots" content="index,follow,max-image-preview:large">'),page+' robots meta');
+  for(const page of ['faq.html','market-hub.html'])assert.ok(read(page).includes('name="description"'),page+' description');
+});
+
+test('production Worker payment and referral links use the Civellara website',()=>{const s=read('worker.js');assert.ok(s.includes('https://civellara.github.io/payment-result.html'));assert.ok(s.includes('https://civellara.github.io/register.html?ref='));assert.ok(!s.includes('https://etidoz1.github.io/Agentcopilot-html/'));});
