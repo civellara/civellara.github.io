@@ -2,7 +2,6 @@ User-agent: *
 Allow: /discover.html
 Allow: /faq.html
 Disallow: /admin.html
-Disallow: /market-review.html
 Disallow: /owner.html
 Disallow: /profile.html
 Disallow: /payments.html

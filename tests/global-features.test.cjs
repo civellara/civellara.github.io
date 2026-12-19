@@ -10,7 +10,7 @@ test('language selector persists preference and includes initial global language
 test('email campaign centre uses authenticated admin endpoints and does not send on draft save',()=>{const s=read('email-engine.js');assert.ok(s.includes('/api/admin/email/overview'));assert.ok(s.includes('/api/admin/email/campaigns'));assert.ok(read('email-engine.html').includes('Save campaign draft'));});
 test('marketplace listing cards offer translation and a way back to original text',()=>{const s=read('marketplace.js');assert.ok(s.includes('data-translate-listing'));assert.ok(s.includes('data-show-original'));assert.ok(s.includes('window.AgentCoPilotLanguage'));assert.ok(s.includes('/api/translate'));});
 
-test('internal marketplace review page is validly excluded from search indexing',()=>{const page=read('market-review.html'),robots=read('robots.txt');assert.ok(page.includes('<meta name=\"robots\" content=\"noindex,nofollow\">'));assert.ok(robots.includes('Disallow: /market-review.html'));});
+test('internal marketplace review page is validly excluded from search indexing',()=>{const page=read('market-review.html'),robots=read('robots.txt');assert.ok(page.includes('<meta name=\"robots\" content=\"noindex,nofollow\">'));assert.ok(!robots.includes('Disallow: /market-review.html'));});
 
 
 test('public sitemap pages use Civellara canonical URLs and valid SEO metadata',()=>{
