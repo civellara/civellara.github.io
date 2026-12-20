@@ -657,7 +657,7 @@ if(url.pathname==="/api/payments/history"&&request.method==="GET"){
     const rows=admin?await env.DB.prepare(sql).all():await env.DB.prepare(sql).bind(user.uid,user.uid).all();
     const propertyDb=env.PROPERTY_DB||env.DB,payments=[];
     for(const tx of rows.results||[]){let property=null;try{property=await propertyDb.prepare("SELECT title,seller_name FROM properties WHERE id=?").bind(tx.property_id).first();}catch(e){console.warn("Payment property details unavailable",tx.property_id,e);}
-     payments.push({...tx,property_title:property?.title||"Property no longer available",seller_name:property?.seller_name||""});
+     payments.push({...tx,property_title:tx.payment_type==="shop_order"?"Civellara Shops order "+String(tx.booking_id).slice(0,8):(property?.title||"Property no longer available"),seller_name:tx.payment_type==="shop_order"?"Civellara Shops":(property?.seller_name||"")});
     }
     return json({payments,scope:admin?"all":"own"},200,headers);
    }
