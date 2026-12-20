@@ -334,6 +334,18 @@ async function paymentExchangeRate(fromCurrency,toCurrency){
 async function markPaymentSuccessful(env,tx,providerTransactionId){
  const now=new Date().toISOString();const changed=await env.DB.prepare("UPDATE payment_transactions SET status='success',provider_transaction_id=COALESCE(?,provider_transaction_id),updated_at=?,verified_at=? WHERE reference=? AND status!='success'").bind(providerTransactionId||null,now,now,tx.reference).run();
  if(!(changed.meta?.changes>0))return false;
+ if(tx.payment_type==="shop_order"){
+  await ensureShopPaymentTables(env);
+  await env.DB.prepare("UPDATE shop_orders SET payment_status='paid',order_status='processing',updated_at=? WHERE id=? AND payment_status='pending'").bind(now,tx.booking_id).run();
+  const groups=await env.DB.prepare("SELECT i.shop_id,i.seller_uid,s.currency,SUM(i.line_total_minor) AS gross_minor,SUM(i.commission_minor) AS commission_minor FROM shop_order_items i JOIN shops s ON s.id=i.shop_id WHERE i.order_id=? GROUP BY i.shop_id,i.seller_uid,s.currency").bind(tx.booking_id).all();
+  let stockIssue=false;
+  const lines=await env.DB.prepare("SELECT product_id,quantity FROM shop_order_items WHERE order_id=?").bind(tx.booking_id).all();
+  for(const line of lines.results||[]){const stock=await env.DB.prepare("UPDATE shop_products SET inventory_qty=inventory_qty-?,updated_at=? WHERE id=? AND inventory_qty>=?").bind(line.quantity,now,line.product_id,line.quantity).run();if(!(stock.meta?.changes>0))stockIssue=true;}
+  for(const group of groups.results||[]){const gross=Number(group.gross_minor)||0,commission=Number(group.commission_minor)||0;await env.DB.prepare("INSERT OR IGNORE INTO shop_commission_ledger (id,order_id,shop_id,seller_uid,currency,gross_minor,commission_minor,seller_net_minor,status,created_at) VALUES (?,?,?,?,?,?,?,?,'earned',?)").bind(crypto.randomUUID(),tx.booking_id,group.shop_id,group.seller_uid,group.currency,gross,commission,gross-commission,now).run();}
+  if(stockIssue)await env.DB.prepare("UPDATE shop_orders SET order_status='disputed',updated_at=? WHERE id=?").bind(now,tx.booking_id);
+  try{await notify(env,tx.buyer_uid,"shop_order_paid","Shop order confirmed","Your Civellara Shops order has been paid and recorded.","./shops.html");}catch(e){console.error("Shop order notification failed",e);}
+  return true;
+ }
  await env.DB.prepare("UPDATE bookings SET status='paid',updated_at=? WHERE id=? AND status='awaiting_payment'").bind(now,tx.booking_id).run();
  if(tx.payment_type==="agent_subscription"){await env.DB.prepare("CREATE TABLE IF NOT EXISTS agent_subscriptions (user_uid TEXT PRIMARY KEY,status TEXT NOT NULL,started_at TEXT NOT NULL,expires_at TEXT NOT NULL,last_reference TEXT NOT NULL,updated_at TEXT NOT NULL)").run();const prior=await env.DB.prepare("SELECT expires_at FROM agent_subscriptions WHERE user_uid=? AND status='active'").bind(tx.buyer_uid).first();const base=prior&&Date.parse(prior.expires_at)>Date.now()?Date.parse(prior.expires_at):Date.now();const started=new Date().toISOString(),expires=new Date(base+30*86400000).toISOString();await env.DB.prepare("INSERT INTO agent_subscriptions (user_uid,status,started_at,expires_at,last_reference,updated_at) VALUES (?,'active',?,?,?,?) ON CONFLICT(user_uid) DO UPDATE SET status='active',started_at=excluded.started_at,expires_at=excluded.expires_at,last_reference=excluded.last_reference,updated_at=excluded.updated_at").bind(tx.buyer_uid,started,expires,tx.reference,now).run();}
  const p=await env.DB.prepare("SELECT title FROM properties WHERE id=?").bind(tx.property_id).first();const title=p?.title||"your property booking";
