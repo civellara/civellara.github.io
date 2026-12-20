@@ -16,6 +16,12 @@
         .login-box input { width: 100%; padding: 12px; margin-bottom: 16px; border-radius: 8px; background: #09090B; border: 1px solid #27272A; color: white; }
         .login-box button { width: 100%; padding: 12px; border-radius: 8px; background: var(--accent); color: black; font-weight: 600; cursor: pointer; border: none; transition: opacity 0.2s; }
         .login-box button:hover { opacity: 0.9; }
+        .forgot-row { text-align: right; margin: -4px 0 16px; font-size: 0.85rem; }
+        .forgot-row a, .login-box a { color: var(--accent); text-decoration: none; }
+        .forgot-row a:hover, .login-box a:hover { text-decoration: underline; }
+        #reset-msg { display: none; margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; line-height: 1.45; }
+        #reset-msg.success { display: block; color: #166534; background: #dcfce7; }
+        #reset-msg.error { display: block; color: #be123c; background: #ffe4e6; }
     </style>
 </head>
 <body>
@@ -24,10 +30,12 @@
             <h2>Civellara</h2>
             <p>Sign in to your workspace</p>
             <form id="login-form">
-                <input type="email" id="email" placeholder="Email address" required>
-                <input type="password" id="password" placeholder="Password" required>
+                <input type="email" id="email" placeholder="Email address" autocomplete="email" required>
+                <input type="password" id="password" placeholder="Password" autocomplete="current-password" required>
+                <div class="forgot-row"><a href="#" id="forgot-password">Forgot password?</a></div>
                 <button type="submit" id="login-btn">Sign In</button>
             </form>
+            <p id="reset-msg" role="status" aria-live="polite"></p>
             <p id="error-msg" style="color: #F43F5E; margin-top: 16px; display: none;"></p>
       
          <p style="margin-top: 24px; font-size: 0.8rem;">
@@ -39,7 +47,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, sendEmailVerification } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, sendEmailVerification, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
         import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -54,6 +62,43 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
+
+        const forgotLink = document.getElementById("forgot-password");
+        const resetMessage = document.getElementById("reset-msg");
+        forgotLink.addEventListener("click", async (event) => {
+            event.preventDefault();
+            const emailInput = document.getElementById("email");
+            const email = emailInput.value.trim();
+            resetMessage.className = "";
+            resetMessage.style.display = "none";
+            if (!email || !emailInput.checkValidity()) {
+                resetMessage.textContent = "Enter a valid account email address in the email field above.";
+                resetMessage.className = "error";
+                emailInput.focus();
+                return;
+            }
+            forgotLink.textContent = "Sending reset link...";
+            forgotLink.style.pointerEvents = "none";
+            try {
+                auth.languageCode = (navigator.language || "en").split("-")[0];
+                await sendPasswordResetEmail(auth, email);
+                resetMessage.textContent = "If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder. Use the newest email if you request another link.";
+                resetMessage.className = "success";
+            } catch (error) {
+                const messages = {
+                    "auth/invalid-email": "That email address is not valid. Please check it and try again.",
+                    "auth/too-many-requests": "Too many reset attempts. Please wait a while before trying again.",
+                    "auth/network-request-failed": "Network connection failed. Check your internet connection and try again.",
+                    "auth/operation-not-allowed": "Password reset is not enabled for this Firebase project. Please contact Civellara support."
+                };
+                resetMessage.textContent = messages[error.code] || "We could not send the reset email right now. Please try again later.";
+                resetMessage.className = "error";
+                console.error("Password reset request failed:", error.code || error.message);
+            } finally {
+                forgotLink.textContent = "Forgot password?";
+                forgotLink.style.pointerEvents = "";
+            }
+        });
 
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
