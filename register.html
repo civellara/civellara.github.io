@@ -23,7 +23,7 @@
 <style>
 .password-field{width:100%;margin:0 0 16px;text-align:right}
 .password-field input{width:100%;box-sizing:border-box;margin-bottom:6px!important}
-.password-visibility{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto!important;min-width:0;padding:6px 10px!important;margin:0 0 0 auto;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-card)!important;color:var(--text-muted,var(--text-main));font-size:.82rem;font-weight:500;line-height:1.2;cursor:pointer}
+.login-box button.password-visibility{width:auto!important;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto!important;min-width:0;padding:6px 10px!important;margin:0 0 0 auto;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-card)!important;color:var(--text-muted,var(--text-main));font-size:.82rem;font-weight:500;line-height:1.2;cursor:pointer}
 .password-visibility:hover{background:rgba(100,116,139,.12);color:var(--accent,#3b82f6)}
 .password-visibility:focus-visible{outline:2px solid var(--accent,#3b82f6);outline-offset:2px}
 .password-visibility svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -32,18 +32,30 @@
 .password-visibility[aria-pressed="true"] .eye-closed{display:block}
 </style>
 <script>
-document.addEventListener("click",function(event){
- const button=event.target.closest("[data-password-toggle]");
- if(!button)return;
- const field=document.getElementById(button.getAttribute("data-password-toggle"));
- if(!field)return;
- const visible=field.type==="password";
- field.type=visible?"text":"password";
- button.setAttribute("aria-pressed",String(visible));
- button.setAttribute("aria-label",visible?"Hide password":"Show password");
- button.setAttribute("title",visible?"Hide password":"Show password");
- const label=button.querySelector(".visibility-label");if(label)label.textContent=visible?"Hide password":"Show password";
-});
+(function(){
+ function initialisePasswordToggles(){
+  document.querySelectorAll("[data-password-toggle]").forEach(function(button){
+   if(button.dataset.toggleReady==="true")return;
+   button.dataset.toggleReady="true";
+   button.addEventListener("click",function(event){
+    event.preventDefault();
+    const field=document.getElementById(button.getAttribute("data-password-toggle"));
+    if(!field)return;
+    const reveal=field.type==="password";
+    field.setAttribute("type",reveal?"text":"password");
+    field.type=reveal?"text":"password";
+    button.setAttribute("aria-pressed",String(reveal));
+    button.setAttribute("aria-label",reveal?"Hide password":"Show password");
+    button.setAttribute("title",reveal?"Hide password":"Show password");
+    const label=button.querySelector(".visibility-label");
+    if(label)label.textContent=reveal?"Hide password":"Show password";
+    field.focus({preventScroll:true});
+   });
+  });
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initialisePasswordToggles,{once:true});
+ else initialisePasswordToggles();
+})();
 </script>
 </head>
 <body>
