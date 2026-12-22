@@ -24,6 +24,9 @@ export default function () {
     BASE_URL + '/api/marketplace/assets?category=website&limit=10',
     { headers: { Accept: 'application/json' }, tags: { endpoint: 'public-marketplace' } }
   );
+  if (__VU === 1 && __ITER === 0) {
+    console.log('First marketplace response:', response.status, response.body.slice(0, 500));
+  }
   check(response, {
     'marketplace responds HTTP 200': (r) => r.status === 200,
     'marketplace returns JSON': (r) => (r.headers['Content-Type'] || '').includes('application/json'),
