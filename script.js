@@ -2,26 +2,6 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebas
 import { getAuth, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDDWexZIGRtfkw5unI1jsGzcBS8Ind-dP8",authDomain:"agentcopilot-98817.firebaseapp.com",projectId:"agentcopilot-98817",storageBucket:"agentcopilot-98817.firebasestorage.app",messagingSenderId:"1061657518684",appId:"1:1061657518684:web:5db7baa214b1d2da08fc99"};
-// Global Civellara appearance preference, shared by all dashboard pages.
-function initAgentCoPilotTheme(){
- const root=document.documentElement;
- let theme='dark';
- try{theme=localStorage.getItem('agentcopilot-theme')==='light'?'light':'dark';}catch(e){}
- root.dataset.theme=theme;
- const apply=value=>{
-  theme=value==='light'?'light':'dark';root.dataset.theme=theme;
-  const button=document.querySelector('#agentcopilot-theme-toggle');
-  if(button){button.setAttribute('aria-pressed',String(theme==='light'));button.setAttribute('aria-label',theme==='dark'?'Switch to light mode':'Switch to dark mode');button.title=button.getAttribute('aria-label');button.innerHTML='<i data-lucide="'+(theme==='dark'?'sun':'moon')+'"></i><span>'+(theme==='dark'?'Switch to light mode':'Switch to dark mode')+'</span>';if(window.lucide)window.lucide.createIcons({root:button});}
- };
- const host=document.querySelector('.top-navbar .user-profile')||document.querySelector('.top-navbar');
- if(host&&!document.querySelector('#agentcopilot-theme-toggle')){
-  const button=document.createElement('button');button.type='button';button.id='agentcopilot-theme-toggle';button.className='theme-toggle';
-  button.addEventListener('click',()=>{const next=theme==='dark'?'light':'dark';try{localStorage.setItem('agentcopilot-theme',next);}catch(e){}apply(next);});
-  if(host.classList.contains('user-profile')){const avatar=host.querySelector('.avatar');host.insertBefore(button,avatar||null);}else host.append(button);
- }
- apply(theme);
-}
-initAgentCoPilotTheme();
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),API="https://agentcopilot-html.miaj66355.workers.dev";
 const $=s=>document.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function token(){if(!auth.currentUser)throw new Error("Please sign in again.");return auth.currentUser.getIdToken();}
@@ -41,7 +21,7 @@ async function loadAdmin(){const host=$('#admin-properties');if(!host)return;try
 
 // Profile shortcut: replace the placeholder initials with the signed-in user's initials and link to their private profile.
 function setupProfileShortcut(user, profileData={}){const host=document.querySelector('.user-profile');const old=host?.querySelector('.avatar');if(!host||!old)return;const name=String(profileData.name||user.displayName||user.email||'User').trim();const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase()||'U';const link=document.createElement('a');link.className='avatar profile-avatar-link';link.href='./profile.html';if(user.photoURL){const photo=document.createElement('img');photo.src=user.photoURL;photo.alt='';photo.referrerPolicy='no-referrer';link.append(photo);}else{link.textContent=initials;}link.title='Open your profile';link.setAttribute('aria-label','Open your profile');old.replaceWith(link);}
-function ensureAccountNavigation(){const nav=document.querySelector('.nav-menu');if(!nav)return;const links=[{href:'./profile.html',label:'My Profile',icon:'user-round'},{href:'./faq.html',label:'Help & FAQ',icon:'circle-help'},{href:'./support.html',label:'Support Chat',icon:'messages-square'}];for(const item of links){if(nav.querySelector('a[href="'+item.href+'"]'))continue;const a=document.createElement('a');a.href=item.href;a.className='nav-item'+(location.pathname.endsWith(item.href.slice(2))?' active':'');a.innerHTML='<i data-lucide="'+item.icon+'"></i> '+item.label;nav.append(a);if(window.lucide)window.lucide.createIcons({root:a});}}
+function ensureAccountNavigation(){const nav=document.querySelector('.nav-menu');if(!nav)return;const links=[{href:'./settings.html',label:'Settings',icon:'settings'},{href:'./profile.html',label:'My Profile',icon:'user-round'},{href:'./faq.html',label:'Help & FAQ',icon:'circle-help'},{href:'./support.html',label:'Support Chat',icon:'messages-square'}];for(const item of links){if(nav.querySelector('a[href="'+item.href+'"]'))continue;const a=document.createElement('a');a.href=item.href;a.className='nav-item'+(location.pathname.endsWith(item.href.slice(2))?' active':'');a.innerHTML='<i data-lucide="'+item.icon+'"></i> '+item.label;nav.append(a);if(window.lucide)window.lucide.createIcons({root:a});}}
 async function loadProfilePage(user, role){
  const host=document.querySelector('#profile-details');if(!host)return;
  try{
