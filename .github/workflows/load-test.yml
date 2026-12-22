@@ -1,0 +1,24 @@
+name: Civellara Controlled Load Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: civellara-controlled-load-test
+  cancel-in-progress: false
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run staged 100, 500 and 1,000 virtual-user test
+        uses: grafana/k6-action@v0.3.1
+        with:
+          filename: tests/load/civellara-k6.js
+        env:
+          BASE_URL: https://agentcopilot-html.miaj66355.workers.dev
