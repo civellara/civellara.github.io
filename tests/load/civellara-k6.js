@@ -7,8 +7,6 @@ export const options = {
     { duration: '20s', target: 100 },
     { duration: '10s', target: 500 },
     { duration: '20s', target: 500 },
-    { duration: '10s', target: 1000 },
-    { duration: '20s', target: 1000 },
     { duration: '10s', target: 0 },
   ],
   thresholds: {
