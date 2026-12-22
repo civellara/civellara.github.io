@@ -52,6 +52,10 @@ document.addEventListener("click",function(event){
             <p>Create your workspace</p>
             <form id="register-form">
                 <input type="text" id="name" placeholder="Full Name" required>
+                <label for="profilePhotoUrl" style="display:block;text-align:left;font-size:.85rem;margin:0 0 7px">Profile picture URL (optional, HTTPS)</label>
+                <input type="url" id="profilePhotoUrl" inputmode="url" placeholder="Paste a public image link (https://…)" aria-describedby="profilePhotoHelp">
+                <small id="profilePhotoHelp" style="display:block;text-align:left;color:var(--text-muted);margin:-6px 0 12px">Your picture is displayed directly from its original host; Civellara does not store it.</small>
+                <img id="profilePhotoPreview" alt="Profile picture preview" hidden style="width:88px;height:88px;object-fit:cover;border-radius:50%;margin:0 auto 12px">
                 <input type="email" id="email" placeholder="Email address" required>
                 <select id="country" autocomplete="country-name" required aria-label="Country"><option value="">Select your country</option></select>
                 <label for="preferredLanguage" style="display:block;text-align:left;font-size:.85rem;margin:0 0 7px">Preferred language</label>
@@ -127,6 +131,7 @@ document.addEventListener("click",function(event){
           if (currencyByCountry[code]) document.getElementById('preferredCurrency').value = currencyByCountry[code];
         });
 
+        const profilePhotoInput=document.getElementById('profilePhotoUrl'),profilePhotoPreview=document.getElementById('profilePhotoPreview');profilePhotoInput.addEventListener('input',()=>{const u=profilePhotoInput.value.trim();if(/^https:\/\//i.test(u)){profilePhotoPreview.src=u;profilePhotoPreview.hidden=false}else{profilePhotoPreview.removeAttribute('src');profilePhotoPreview.hidden=true}});profilePhotoPreview.onerror=()=>{profilePhotoPreview.hidden=true};
         const accountType=document.getElementById('accountType'),companyFields=document.getElementById('companyFields'),jobAccountFields=document.getElementById('jobAccountFields');
         function toggleCompanyFields(){const isCompany=accountType.value==='company',jobType=['freelancer','employer'].includes(accountType.value);companyFields.hidden=!isCompany;jobAccountFields.hidden=!jobType;document.getElementById('jobAccountTitle').textContent=accountType.value==='freelancer'?'Freelancer / job seeker account':'Employer / recruiter account';document.getElementById('jobAccountHint').textContent=accountType.value==='freelancer'?'Build a professional profile, showcase your skills and apply for opportunities.':'Create an employer profile, publish vacancies and review applicants after job moderation.';['companyName','companyCategory','companyDescription'].forEach(id=>document.getElementById(id).required=isCompany);}accountType.addEventListener('change',toggleCompanyFields);toggleCompanyFields();
 
@@ -140,7 +145,7 @@ document.addEventListener("click",function(event){
             const countryCode = countrySelect.selectedOptions[0]?.dataset.code || "";
             const preferredLanguage = document.getElementById('preferredLanguage').value || 'en';
             const preferredCurrency = document.getElementById('preferredCurrency').value || 'USD';
-            const marketingConsent = document.getElementById('marketingConsent').checked;
+            const marketingConsent = document.getElementById('marketingConsent').checked;const profilePhotoUrl=document.getElementById('profilePhotoUrl').value.trim();if(profilePhotoUrl&&!/^https:\/\//i.test(profilePhotoUrl)){errorMsg.innerText="Profile picture URL must use HTTPS.";errorMsg.style.display="block";return;}
             const accountType = document.getElementById('accountType').value;
             const companyDraft = accountType==='company' ? {
               name:document.getElementById('companyName').value.trim(),registration_number:document.getElementById('companyReg').value.trim(),
@@ -158,11 +163,12 @@ document.addEventListener("click",function(event){
             try {
                 // 1. Create user in Authentication
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                const user = userCredential.user;
+                const user = userCredential.user;if(profilePhotoUrl)await updateProfile(user,{photoURL:profilePhotoUrl});
 
                 // 2. Save user data to Firestore Database (matching your screenshot!)
                 await setDoc(doc(db, "users", user.uid), {
                     name: name,
+                    ...(profilePhotoUrl?{photoURL:profilePhotoUrl}:{}),
                     email: email,
                     country: country,
                     countryCode: countryCode,
