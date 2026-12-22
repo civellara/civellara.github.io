@@ -591,7 +591,7 @@ function validHttpUrl(value){if(!value)return true;try{const u=new URL(value);re
 function safeJob(row){let skills=[];try{skills=JSON.parse(row.skills_json||'[]')}catch{}return {id:row.id,title:row.title,description:row.description,category:row.category,employment_type:row.employment_type,workplace_type:row.workplace_type,country:row.country,city:row.city,salary_min:row.salary_min,salary_max:row.salary_max,currency:row.currency,skills,organization_name:row.organization_name,status:row.status,created_at:row.created_at,updated_at:row.updated_at};}
 
 export default {async scheduled(controller,env,ctx){ctx.waitUntil(recheckExternalListings(env,20));ctx.waitUntil(processDueEmailCampaigns(env));},async fetch(request,env,ctx){
- const origin=request.headers.get("Origin")||"";const allowed=(env.ALLOWED_ORIGIN||"https://etidoz1.github.io").split(",").map(x=>x.trim()).filter(Boolean);const headers=cors(origin,allowed);if(request.method==="OPTIONS")return origin&&!allowed.includes(origin)?json({error:"Origin not allowed."},403):new Response(null,{status:204,headers});
+ const origin=request.headers.get("Origin")||"";const allowed=(env.ALLOWED_ORIGIN||"https://civellara.github.io,https://www.civellara.github.io,https://etidoz1.github.io").split(",").map(x=>x.trim()).filter(Boolean);const headers=cors(origin,allowed);if(request.method==="OPTIONS")return origin&&!allowed.includes(origin)?json({error:"Origin not allowed."},403):new Response(null,{status:204,headers});
  const url=new URL(request.url);if(url.pathname==="/health"&&request.method==="GET")return json({status:"ok",service:"Civellara property marketplace",database:!!env.DB,ai:!!env.GEMINI_API_KEY,global_search:!!env.TAVILY_API_KEY},200,headers);
  if(origin&&!allowed.includes(origin))return json({error:"Origin not allowed."},403,headers);
  try{
@@ -841,6 +841,22 @@ if(url.pathname==="/api/owner/payment-settings"&&(request.method==="GET"||reques
    if(url.pathname.startsWith("/api/properties/")&&request.method==="GET"){
    const id=url.pathname.split("/").pop(),row=await env.DB.prepare("SELECT * FROM properties WHERE id=? AND status='published'").bind(id).first();if(!row)return json({error:"Property not found."},404,headers);
    const {seller_phone,seller_email,seller_uid,seller_authority_confirmed,contact_consent,...publicProperty}=row;const imgs=await env.DB.prepare("SELECT id,image_data,mime_type,sort_order,r2_key FROM property_images WHERE property_id=? ORDER BY sort_order").bind(id).all();const imageBase=new URL("/api/property-images/",request.url).toString(),images=(imgs.results||[]).map(image=>{const {r2_key,...safeImage}=image;return {...safeImage,image_data:r2_key?imageBase+encodeURIComponent(image.id):image.image_data};});return json({property:intelligenceProcessRecord(publicProperty),images},200,headers);
+  }
+  if(url.pathname==="/api/ai-chat"&&request.method==="POST"){
+   const body=await request.json().catch(()=>({}));
+   const incoming=Array.isArray(body.messages)?body.messages.slice(-10):[];
+   const messages=incoming.map(m=>({role:m?.role==="assistant"?"model":"user",content:clean(m?.content,2000)})).filter(m=>m.content);
+   if(!messages.length||messages[messages.length-1].role!=="user")return json({error:"Send a question to Civellara AI."},400,headers);
+   if(!env.GEMINI_API_KEY)return json({error:"Civellara AI is not configured yet. Please try again later."},503,headers);
+   const system="You are Civellara AI, a helpful platform-wide assistant for a global marketplace. Help visitors and individual members with properties and land, websites, shops, companies, jobs, business opportunities, listing creation, account navigation, marketplace safety and general questions. You are not limited to property search. Give practical steps and ask one concise clarification when needed. Never claim to perform account actions, publish listings, verify people, make payments or access private account data. Never request passwords, one-time codes, API keys, payment card details or private identity documents. Do not invent live listings, jobs, prices, availability, policies or account status. For transactions, encourage independent due diligence and caution against unsafe off-platform payments. Categories are Property, Website, Company and Opportunity; individual shops and job-seeker features are also available. Answer unrelated questions briefly when useful.";
+   const contents=[{role:"user",parts:[{text:system+"\n\nConversation:"}]}];
+   for(const m of messages)contents.push({role:m.role,parts:[{text:m.content}]});
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(env.GEMINI_MODEL||DEFAULT_MODEL)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents,generationConfig:{temperature:.35,maxOutputTokens:900}})});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok){console.warn("Civellara global AI provider error",response.status);return json({error:"Civellara AI is temporarily unavailable. Please try again shortly."},502,headers);}
+   const reply=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();
+   if(!reply)return json({error:"Civellara AI could not prepare a response. Please try again."},502,headers);
+   return json({reply},200,headers);
   }
   if(url.pathname==="/api/ai-search"&&request.method==="POST"){
    const user=await currentUser(request,env);if(!user)return json({error:"Please sign in to search properties."},401,headers);const b=await request.json(),q=clean(b.query,1200);if(q.length<8)return json({error:"Describe the property you want in more detail."},400,headers);
