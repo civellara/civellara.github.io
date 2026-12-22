@@ -428,3 +428,144 @@ button.btn-primary:hover,.btn-primary:hover,a.btn-primary:hover,.btn.primary:hov
 .profile-edit-form input:focus,.profile-avatar-link:focus-visible,.faq-item summary:focus-visible{outline-color:rgba(104,169,255,.65);border-color:#68a9ff}
 html[data-theme="light"] .nav-item.active,html[data-theme="light"] .sidebar .nav-menu .nav-item.active,html[data-theme="light"] .tab.active{background:#eaf3ff!important;color:#2563eb!important;border-color:#bfdbfe!important}
 html[data-theme="light"] .notification-heading button,html[data-theme="light"] .notification-actions button,html[data-theme="light"] .notification-actions a{color:#2563eb!important}
+
+
+/* Civellara global light appearance: final overrides for legacy hard-coded dark surfaces. */
+html[data-theme="light"] body,
+html[data-theme="light"] body.auth-pending {
+  background-color:#f3f6fb!important;
+  background-image:linear-gradient(135deg,#f8fafc 0%,#eef3f9 55%,#e8f0fa 100%)!important;
+  background-attachment:scroll!important;
+  color:#172033!important;
+}
+html[data-theme="light"] .main-content,
+html[data-theme="light"] .dashboard-content,
+html[data-theme="light"] main,
+html[data-theme="light"] section {
+  color:#172033;
+}
+html[data-theme="light"] .sidebar {
+  background:#fff!important;
+  background-image:none!important;
+  border-color:#e2e8f0!important;
+}
+html[data-theme="light"] .top-navbar {
+  background:rgba(255,255,255,.94)!important;
+  background-image:none!important;
+  border-color:#e2e8f0!important;
+  color:#172033!important;
+}
+html[data-theme="light"] .stat-card,
+html[data-theme="light"] .table-container,
+html[data-theme="light"] .kanban-column,
+html[data-theme="light"] .kanban-card,
+html[data-theme="light"] .profile-card,
+html[data-theme="light"] .faq-item,
+html[data-theme="light"] .settings-card,
+html[data-theme="light"] .panel,
+html[data-theme="light"] .card,
+html[data-theme="light"] .modal,
+html[data-theme="light"] .modal-content,
+html[data-theme="light"] .lead-card,
+html[data-theme="light"] .admin-card,
+html[data-theme="light"] .admin-panel,
+html[data-theme="light"] .admin-table-wrap,
+html[data-theme="light"] .payment-card,
+html[data-theme="light"] .property-card,
+html[data-theme="light"] .company-card,
+html[data-theme="light"] .job-card,
+html[data-theme="light"] .opportunity-card {
+  background:#fff!important;
+  background-image:none!important;
+  color:#172033!important;
+  border-color:#dbe3ee!important;
+  box-shadow:0 8px 24px rgba(15,23,42,.055)!important;
+}
+html[data-theme="light"] h1,
+html[data-theme="light"] h2,
+html[data-theme="light"] h3,
+html[data-theme="light"] h4,
+html[data-theme="light"] h5,
+html[data-theme="light"] label,
+html[data-theme="light"] th,
+html[data-theme="light"] td,
+html[data-theme="light"] .stat-value,
+html[data-theme="light"] .card-title,
+html[data-theme="light"] .welcome-section h1,
+html[data-theme="light"] .settings-card h2 {
+  color:#172033!important;
+  -webkit-text-fill-color:#172033!important;
+}
+html[data-theme="light"] p,
+html[data-theme="light"] .subtitle,
+html[data-theme="light"] .text-muted,
+html[data-theme="light"] .stat-title,
+html[data-theme="light"] .card-date,
+html[data-theme="light"] .empty-state,
+html[data-theme="light"] .account-intro {
+  color:#526176!important;
+}
+html[data-theme="light"] .text-gradient {
+  background:linear-gradient(90deg,#2563eb,#0f4c81)!important;
+  -webkit-background-clip:text!important;
+  background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+}
+html[data-theme="light"] .notification-panel,
+html[data-theme="light"] .notification-detail,
+html[data-theme="light"] .notification-receipt {
+  background:#fff!important;
+  color:#172033!important;
+  border-color:#dbe3ee!important;
+}
+html[data-theme="light"] .notification-preview strong,
+html[data-theme="light"] .notification-detail-head h2,
+html[data-theme="light"] .notification-receipt dd {
+  color:#172033!important;
+}
+html[data-theme="light"] input,
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+  background:#fff!important;
+  color:#172033!important;
+  border-color:#cbd5e1!important;
+}
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder {
+  color:#8793a5!important;
+}
+html[data-theme="light"] table,
+html[data-theme="light"] tr,
+html[data-theme="light"] td,
+html[data-theme="light"] th {
+  border-color:#e2e8f0!important;
+}
+html[data-theme="light"] .logout-btn {
+  background:#f8fafc!important;
+  color:#334155!important;
+  border-color:#dbe3ee!important;
+}
+html[data-theme="light"] .avatar,
+html[data-theme="light"] .avatar-small {
+  background:#e8eef7!important;
+  color:#334155!important;
+}
+html[data-theme="light"] .stat-icon {
+  background:#eff4fa!important;
+  color:#475569!important;
+}
+html[data-theme="light"] .settings-card {
+  background:#fff!important;
+  color:#172033!important;
+}
+html[data-theme="light"] .appearance-row {
+  background:#f8fafc!important;
+  border-color:#dbe3ee!important;
+}
+html[data-theme="light"] .appearance-copy strong {
+  color:#172033!important;
+}
+html[data-theme="light"] .appearance-copy span,
+html[data-theme="light"] #appearance-theme-status {
+  color:#526176!important;
+}
