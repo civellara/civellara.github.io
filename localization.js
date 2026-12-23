@@ -16,6 +16,16 @@
   let language = supported.some(([code]) => code === saved) ? saved : (match ? match[0] : "en");
   const textRecords = new WeakMap();
   const attrRecords = new WeakMap();
+  const translationStoreKey = "Civellara.translationCache.v1";
+  let translationStore = (() => { try { const v=JSON.parse(localStorage.getItem(translationStoreKey)||"{}"); return v&&typeof v==="object"&&!Array.isArray(v)?v:{}; } catch (_) { return {}; } })();
+  function translationKey(target,original){return target+"|"+original.trim();}
+  function rememberTranslation(target,original,translated){
+    if(!translated||translated===original)return;
+    translationStore[translationKey(target,original)]=translated;
+    const keys=Object.keys(translationStore);
+    if(keys.length>2000)keys.slice(0,keys.length-2000).forEach(k=>delete translationStore[k]);
+    try{localStorage.setItem(translationStoreKey,JSON.stringify(translationStore));}catch(_){}
+  }
   let applying = false;
   let timer = 0;
   let observer;
@@ -88,19 +98,31 @@
     return tasks;
   }
   async function translatePage() {
-    if(language==="en" || !document.body)return;
-    const tasks=getTasks();
-    const pending=tasks.filter(t=>t.get()===t.original);
-    for(let i=0;i<pending.length;i+=30){
-      const batch=pending.slice(i,i+30);
+    if(language==="en"||!document.body)return;
+    const tasks=getTasks().filter(t=>t.get()===t.original),pending=[];
+    tasks.forEach(task=>{
+      const cached=translationStore[translationKey(language,task.original)];
+      if(cached){if(task.get()===task.original)task.set(cached);}else pending.push(task);
+    });
+    const unique=new Map();
+    pending.forEach(task=>{const k=task.original.trim();if(!unique.has(k))unique.set(k,[]);unique.get(k).push(task);});
+    const entries=Array.from(unique.entries());
+    for(let i=0;i<entries.length;i+=30){
+      const batch=entries.slice(i,i+30);
       try{
-        const response=await fetch(api+"/api/translate-ui",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target_language:language,strings:batch.map(t=>t.original.trim())})});
+        const response=await fetch(api+"/api/translate-ui",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target_language:language,strings:batch.map(([original])=>original)})});
         const data=await response.json().catch(()=>({}));
-        if(!response.ok || !Array.isArray(data.translations)) continue;
+        if(!response.ok||!Array.isArray(data.translations))continue;
         applying=true;
-        batch.forEach((task,index)=>{const value=data.translations[index];if(typeof value==="string"&&value.trim()&&task.get()===task.original)task.set(value);});
+        batch.forEach(([original,group],index)=>{
+          const value=data.translations[index];
+          if(typeof value==="string"&&value.trim()){
+            rememberTranslation(language,original,value.trim());
+            group.forEach(task=>{if(task.get()===task.original)task.set(value.trim());});
+          }
+        });
         applying=false;
-      }catch(_){applying=false;/* Keep the original language if translation is unavailable. */}
+      }catch(_){applying=false;}
     }
   }
   function schedule() {
