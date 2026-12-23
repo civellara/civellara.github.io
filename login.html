@@ -155,10 +155,12 @@
                 const profileData = profile.exists() ? profile.data() : {};
                 const browserLang = (navigator.languages && navigator.languages[0] || navigator.language || "en").toLowerCase();
                 const supported = ["en","zh-CN","hi","fr","es","ar","pt","de","sw"];
-                const language = profileData.preferredLanguage || supported.find(code => browserLang === code.toLowerCase() || browserLang.startsWith(code.toLowerCase() + "-")) || "en";
+                const savedLanguage = (() => { try { return localStorage.getItem("Civellara.language"); } catch (_) { return null; } })();
+                const language = supported.includes(savedLanguage) ? savedLanguage : (supported.includes(profileData.preferredLanguage) ? profileData.preferredLanguage : supported.find(code => browserLang === code.toLowerCase() || browserLang.startsWith(code.toLowerCase() + "-")) || "en");
+                window.AgentCoPilotLanguage?.set?.(language);
                 try {
                     await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/email/contacts/sync", {
-                        methoi: "POST",
+                        method: "POST",
                         headers: { "Content-Type": "application/json", "Authorization": "Bearer " + await credential.user.getIdToken() },
                         body: JSON.stringify({ country: profileData.country || "", preferred_language: language, preferred_currency: profileData.preferredCurrency || "USD", marketing_consent: profileData.marketingConsent === true, consent_source: profileData.marketingConsent === true ? "account-preference" : "" })
                     });

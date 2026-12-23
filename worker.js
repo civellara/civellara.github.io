@@ -1088,7 +1088,8 @@ if(url.pathname==="/api/owner/payment-settings"&&(request.method==="GET"||reques
    if(target==="en")return json({translations:strings,machine_translated:false},200,headers);
    if(!env.DB||!env.GEMINI_API_KEY)return json({error:"Translation service is not configured."},503,headers);
    const ip=request.headers.get("CF-Connecting-IP")||"unknown",ipHash=await sha256hex(ip),windowStart=Math.floor(Date.now()/600000)*600;
-   await env.DB.prepare("CREATE TABLE IF NOT EXISTS translation_public_limits (ip_hash TEXT NOT NULL, window_start INTEGER NOT NULL, request_count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(ip_hash,window_start))").run();
+   await ensureSchemaOnce(env,"ensurePublicTranslationLimits",()=>env.DB.prepare("CREATE TABLE IF NOT EXISTS translation_public_limits (ip_hash TEXT NOT NULL, window_start INTEGER NOT NULL, request_count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(ip_hash,window_start))").run());
+   if(windowStart%3600===0)await env.DB.prepare("DELETE FROM translation_public_limits WHERE window_start<?").bind(windowStart-604800).run();
    await env.DB.prepare("INSERT INTO translation_public_limits (ip_hash,window_start,request_count) VALUES (?,?,1) ON CONFLICT(ip_hash,window_start) DO UPDATE SET request_count=request_count+1").bind(ipHash,windowStart).run();
    const quota=await env.DB.prepare("SELECT request_count FROM translation_public_limits WHERE ip_hash=? AND window_start=?").bind(ipHash,windowStart).first();
    if(Number(quota?.request_count||0)>20)return json({error:"Translation request limit reached. Please try again in a few minutes."},429,headers);
