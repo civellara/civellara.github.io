@@ -1083,16 +1083,10 @@ if(url.pathname==="/api/owner/payment-settings"&&(request.method==="GET"||reques
    if(!origin||!allowed.includes(origin))return json({error:"Origin not allowed."},403,headers);
    const b=await request.json().catch(()=>({})),target=clean(b.target_language,12);
    const languages={"en":"English","zh-CN":"Simplified Chinese","hi":"Hindi","fr":"French","es":"Spanish","ar":"Arabic","pt":"Portuguese","de":"German","sw":"Swahili"};
-   const strings=Array.isArray(b.strings)?b.strings.slice(0,30).map(x=>clean(x,650)): [];
+   const strings=Array.isArray(b.strings)?b.strings.slice(0,30).map(x=>clean(x,650)):[];
    if(!languages[target]||!strings.length||strings.some(x=>!x)||strings.join("").length>12000)return json({error:"Provide up to 30 text strings and a supported language."},400,headers);
    if(target==="en")return json({translations:strings,machine_translated:false},200,headers);
    if(!env.DB||!env.GEMINI_API_KEY)return json({error:"Translation service is not configured."},503,headers);
-   const ip=request.headers.get("CF-Connecting-IP")||"unknown",ipHash=await sha256hex(ip),windowStart=Math.floor(Date.now()/600000)*600;
-   await ensureSchemaOnce(env,"ensurePublicTranslationLimits",()=>env.DB.prepare("CREATE TABLE IF NOT EXISTS translation_public_limits (ip_hash TEXT NOT NULL, window_start INTEGER NOT NULL, request_count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(ip_hash,window_start))").run());
-   if(windowStart%3600===0)await env.DB.prepare("DELETE FROM translation_public_limits WHERE window_start<?").bind(windowStart-604800).run();
-   await env.DB.prepare("INSERT INTO translation_public_limits (ip_hash,window_start,request_count) VALUES (?,?,1) ON CONFLICT(ip_hash,window_start) DO UPDATE SET request_count=request_count+1").bind(ipHash,windowStart).run();
-   const quota=await env.DB.prepare("SELECT request_count FROM translation_public_limits WHERE ip_hash=? AND window_start=?").bind(ipHash,windowStart).first();
-   if(Number(quota?.request_count||0)>20)return json({error:"Translation request limit reached. Please try again in a few minutes."},429,headers);
    await ensureSchemaOnce(env,"ensureEmailEngineTables",()=>ensureEmailEngineTables(env));
    const translations=new Array(strings.length),pending=[];
    await Promise.all(strings.map(async(original,index)=>{
@@ -1101,20 +1095,34 @@ if(url.pathname==="/api/owner/payment-settings"&&(request.method==="GET"||reques
     if(cached)translations[index]=cached.translated_text;else pending.push({index,original,cacheKey});
    }));
    if(pending.length){
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown",ipHash=await sha256hex(ip),windowStart=Math.floor(Date.now()/600000)*600;
+    await ensureSchemaOnce(env,"ensurePublicTranslationLimits",()=>Promise.all([
+     env.DB.prepare("CREATE TABLE IF NOT EXISTS translation_public_limits (ip_hash TEXT NOT NULL, window_start INTEGER NOT NULL, request_count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(ip_hash,window_start))").run(),
+     env.DB.prepare("CREATE TABLE IF NOT EXISTS translation_daily_limits (day TEXT PRIMARY KEY, request_count INTEGER NOT NULL DEFAULT 0)").run()
+    ]));
+    if(windowStart%3600===0)await env.DB.prepare("DELETE FROM translation_public_limits WHERE window_start<?").bind(windowStart-604800).run();
+    await env.DB.prepare("INSERT INTO translation_public_limits (ip_hash,window_start,request_count) VALUES (?,?,1) ON CONFLICT(ip_hash,window_start) DO UPDATE SET request_count=request_count+1").bind(ipHash,windowStart).run();
+    const quota=await env.DB.prepare("SELECT request_count FROM translation_public_limits WHERE ip_hash=? AND window_start=?").bind(ipHash,windowStart).first();
+    if(Number(quota?.request_count||0)>20)return json({error:"New translation limit reached. Previously cached translations remain available."},429,headers);
+    const day=new Date().toISOString().slice(0,10);
+    await env.DB.prepare("INSERT INTO translation_daily_limits (day,request_count) VALUES (?,1) ON CONFLICT(day) DO UPDATE SET request_count=request_count+1").bind(day).run();
+    const daily=await env.DB.prepare("SELECT request_count FROM translation_daily_limits WHERE day=?").bind(day).first();
+    const dailyLimit=Math.max(1,Math.min(10000,Number(env.TRANSLATION_DAILY_REQUEST_LIMIT)||1000));
+    if(Number(daily?.request_count||0)>dailyLimit)return json({error:"Civellara's daily new-translation budget has been reached. Cached translations are still available."},429,headers);
     const input=pending.map((item,i)=>({id:i,text:item.original}));
     const prompt="Translate each text item into "+languages[target]+". Return ONLY a valid JSON array of objects with exactly id and text fields. Keep brand names, personal names, URLs, email addresses, phone numbers, numbers, prices, currencies, measurements, dates, legal wording and reference codes unchanged. Do not add facts, omit meaning, or combine items. Preserve short UI labels naturally. Input JSON: "+JSON.stringify(input);
     const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(env.GEMINI_MODEL||DEFAULT_MODEL)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.1,maxOutputTokens:5000,responseMimeType:"application/json"}})});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)return json({error:"Translation service is temporarily unavailable."},502,headers);
-    let parsed;try{const raw=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();parsed=JSON.parse(raw.replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,""));}catch{return json({error:"Translation service returned an invalid response."},502,headers);}
+    let parsed;try{const raw=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();parsed=JSON.parse(raw.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,""));}catch{return json({error:"Translation service returned an invalid response."},502,headers);}
     if(!Array.isArray(parsed))return json({error:"Translation service returned an invalid response."},502,headers);
     await Promise.all(pending.map(async(item,i)=>{
      const found=parsed.find(x=>Number(x.id)===i),translated=typeof found?.text==="string"&&found.text.trim()?found.text.trim():item.original;
      translations[item.index]=translated;
-     await env.DB.prepare("INSERT OR REPLACE INTO translation_cache (cache_key,source_language,target_language,original_text,translated_text,created_at) VALUES (?,?,?,?,?,?)").bind(item.cacheKey,"auto",target,item.original,translated,new Date().toISOString()).run();
+     if(translated!==item.original)await env.DB.prepare("INSERT OR REPLACE INTO translation_cache (cache_key,source_language,target_language,original_text,translated_text,created_at) VALUES (?,?,?,?,?,?)").bind(item.cacheKey,"auto",target,item.original,translated,new Date().toISOString()).run();
     }));
    }
-   return json({translations,machine_translated:true,target_language:target,notice:"Machine translation. Review important legal, financial and property details against the original."},200,headers);
+   return json({translations,machine_translated:true,target_language:target,from_cache:pending.length===0,notice:"Machine translation. Review important legal, financial and property details against the original."},200,headers);
   }
 
   if(url.pathname==="/api/translate"&&request.method==="POST"){
