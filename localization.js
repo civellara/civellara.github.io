@@ -113,7 +113,7 @@
     language=next;
     document.documentElement.lang=next;
     document.documentElement.dir=next==="ar"?"rtl":"ltr";
-    try{localStorage.setItem(key,next);}catch(_){}
+    try { localStorage.setItem(key, next); } catch (_) {}
     select.value=next;
     label.textContent=labelNames[next] || "Language";
     const profileLanguage=document.getElementById("preferredLanguage");
