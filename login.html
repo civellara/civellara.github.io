@@ -140,7 +140,7 @@
 
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = document.getElementById('email').value;
+            const email = document.getElementById('email').value.trim().toLowerCase();
             const password = document.getElementById('password').value;
             const btn = document.getElementById('login-btn');
             const errorMsg = document.getElementById('error-msg');
@@ -174,9 +174,15 @@
                 try { const r=await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/company/me",{headers:{Authorization:"Bearer "+await credential.user.getIdToken()}}); if(r.ok){const d=await r.json();companyAccount=companyAccount||!!d.company;} } catch (_) {}
                 const requestedReturn = new URLSearchParams(window.location.search).get("returnTo") || ""; const safeReturn = /^(shops\.html)(#open-shop)?$/.test(requestedReturn) ? "./" + requestedReturn : (requestedReturn === "shop-dashboard.html" ? "./shop-dashboard.html" : ""); window.location.replace(safeReturn || (["admin", "owner"].includes(role) ? "./admin.html" : (companyAccount ? "./company.html" : "./dashboard.html")));
             } catch (error) {
-                if (auth.currentUser) await signOut(auth);
                 btn.innerText = "Sign In";
-                errorMsg.innerText = error.message || "Unable to sign in. Please try again.";
+                const friendlyMessages = {
+                    "auth/invalid-credential": "The email or password is incorrect, or this account does not exist in Civellara. Check your email, use Forgot password if needed, and try again.",
+                    "auth/user-not-found": "No Civellara account was found for this email. Please create an account first.",
+                    "auth/wrong-password": "The password is incorrect. Use Forgot password to reset it.",
+                    "auth/too-many-requests": "Too many sign-in attempts. Please wait a while and try again.",
+                    "auth/network-request-failed": "Connection failed. Check your internet connection and try again."
+                };
+                errorMsg.innerText = friendlyMessages[error.code] || error.message || "Unable to sign in. Please try again.";
                 errorMsg.style.display = "block";
             }
         });
