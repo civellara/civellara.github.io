@@ -151,7 +151,7 @@
         document.getElementById('register-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const name = document.getElementById('name').value;
-            const email = document.getElementById('email').value;
+            const email = document.getElementById('email').value.trim().toLowerCase();
             const password = document.getElementById('password').value;
             const countrySelect = document.getElementById('country');
             const country = countrySelect.value;
@@ -240,7 +240,15 @@
                 window.location.href = "./verify-email.html?sent=1";
             } catch (error) {
                 btn.innerText = "Create Account";
-                errorMsg.innerText = error.message;
+                const friendlyMessages = {
+                    "auth/email-already-in-use": "An account already exists with this email. Please sign in or use Forgot password.",
+                    "auth/invalid-email": "Enter a valid email address.",
+                    "auth/weak-password": "Choose a password with at least 6 characters.",
+                    "auth/operation-not-allowed": "Email and password registration is currently disabled for this Firebase project.",
+                    "auth/network-request-failed": "Connection failed. Check your internet connection and try again.",
+                    "auth/too-many-requests": "Too many attempts. Please wait a while and try again."
+                };
+                errorMsg.innerText = friendlyMessages[error.code] || error.message || "Unable to create your account. Please try again.";
                 errorMsg.style.display = "block";
             }
         });
