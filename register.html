@@ -197,6 +197,21 @@
                     createdAt: new Date().toISOString()
                 });
 
+                // Count only registrations created after the Cloudflare counter is activated.
+                let registrationRecorded = false;
+                for (let attempt = 0; attempt < 2 && !registrationRecorded; attempt++) {
+                  try {
+                    const response = await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/registration/record", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + await user.getIdToken() },
+                      body: JSON.stringify({ country, country_code: countryCode, account_type: accountType })
+                    });
+                    if (!response.ok) throw new Error("Registration counter returned HTTP " + response.status);
+                    registrationRecorded = true;
+                  } catch (trackingError) { console.warn("Registration analytics recording attempt failed:", trackingError); }
+                }
+                if (!registrationRecorded) console.error("Account created, but its registration analytics event could not be recorded.");
+
                 // 3. Record an optional referral after the new account exists.
                 const referralCode = new URLSearchParams(window.location.search).get("ref");
                 if (referralCode) {
