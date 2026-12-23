@@ -1,0 +1,8 @@
+const test=require("node:test");const assert=require("node:assert/strict");const fs=require("node:fs");const path=require("node:path");
+const shops=fs.readFileSync(path.join(__dirname,"..","shops.html"),"utf8");
+const login=fs.readFileSync(path.join(__dirname,"..","login.html"),"utf8");
+test("shop application draft is autosaved to persistent and tab storage",()=>{assert.ok(shops.includes("localStorage.setItem(SHOP_DRAFT_KEY,draft)"));assert.ok(shops.includes("sessionStorage.setItem(SHOP_DRAFT_KEY,draft)"));for(const id of ["shopName","shopDescription","shopCountry","shopCurrency"])assert.ok(shops.includes(`el("${id}").addEventListener("input",saveShopDraft)`));});
+test("shop application draft restores immediately, before waiting for Firebase auth",()=>{const restoreAt=shops.indexOf("const shopDraftRestoredAtLoad=restoreShopDraft()");const authAt=shops.indexOf("onAuthStateChanged(auth");assert.ok(restoreAt>=0&&authAt>restoreAt);assert.ok(shops.includes("const shopDraftRestoredAtLoad=restoreShopDraft()"));});
+test("unauthenticated submit saves the draft before redirecting to the shop login return path",()=>{const saveAt=shops.indexOf("if(!saveShopDraft())");const redirectAt=shops.indexOf("location.href=\"./login.html?returnTo=\"+returnTo");assert.ok(saveAt>=0&&redirectAt>saveAt);});
+test("login only allows the intended shop return destination",()=>{assert.ok(login.includes("/^(shops\\.html)(#open-shop)?$/"));assert.ok(login.includes("window.location.replace(safeReturn"));});
+test("draft is cleared only after successful shop application API response",()=>{const successAt=shops.indexOf("const d=await api(\"/api/shops\"");const clearAt=shops.indexOf("localStorage.removeItem(SHOP_DRAFT_KEY)",successAt);assert.ok(successAt>=0&&clearAt>successAt);});
