@@ -891,7 +891,7 @@ async function retrieveLibrary(env,question){
   const hay=libraryTerms(row.topic+" "+row.keywords+" "+row.question+" "+row.answer),unique=new Set(hay);let score=0;
   for(const term of new Set(terms)){if(unique.has(term))score+=term.length>5?2:1;}
   return {...row,score};
- }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4);
+ }).filter(x=>x.score>=2).sort((a,b)=>b.score-a.score).slice(0,4);
  return ranked;
 }
 
@@ -906,6 +906,7 @@ async function retrieveLibrary(env,question){
    try{library=await retrieveLibrary(env,lastQuestion);}catch(error){console.error("Civellara library retrieval failed",error);return json({error:"Civellara knowledge library is temporarily unavailable. Please try again."},503,headers);}
    const system="You are Civellara AI, a helpful platform-wide assistant for a global marketplace. Help visitors and individual members with properties and land, websites, shops, companies, jobs, business opportunities, listing creation, account navigation, marketplace safety and general questions. Give practical steps and ask one concise clarification when needed. Never claim to perform account actions, publish listings, verify people, make payments or access private account data. Never request passwords, one-time codes, API keys, payment card details or private identity documents. Do not invent live listings, jobs, prices, availability, policies or account status. For transactions, encourage independent due diligence and caution against unsafe off-platform payments. Answer in the same language as the user's latest message.";
    const libraryBase=library.map(x=>x.answer).join("\n\n");
+   if(!library.length)return json({reply:"I do not yet have a sufficiently relevant approved answer in the Civellara knowledge library, so I will not send this question to Gemini. Please rephrase it around a Civellara feature or ask about property, land, websites, companies, shops, jobs, payments, account help, safety or support.",library_used:[],library_share:1,source:"library-only-fallback",gemini_called:false},200,headers);
    if(!env.GEMINI_API_KEY){
     if(!library.length)return json({error:"I could not find a sufficiently relevant answer in the Civellara library yet."},503,headers);
     return json({reply:libraryBase,library_used:library.map(x=>x.topic),library_share:1,source:"civellara-knowledge-library"},200,headers);
