@@ -25,7 +25,8 @@
   wrapper.setAttribute("aria-label", "Preferred display language");
   wrapper.style.cssText = "position:fixed;right:12px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid var(--border-color,#888);border-radius:10px;background:var(--bg-card,#fff);color:var(--text-main,#222);box-shadow:0 2px 12px #0002;font:12px system-ui";
   const label = document.createElement("span");
-  label.textContent = "Language";
+  const labelNames = {"en":"Language","zh-CN":"语言","hi":"भाषा","fr":"Langue","es":"Idioma","ar":"اللغة","pt":"Idioma","de":"Sprache","sw":"Lugha"};
+  label.textContent = labelNames[language] || "Language";
   const select = document.createElement("select");
   select.setAttribute("aria-label", "Choose language");
   select.style.cssText = "max-width:145px;border:0;background:transparent;color:inherit;font:inherit";
@@ -52,7 +53,7 @@
       const rec=textRecords.get(node);
       if(rec && rec.last && node.data===rec.last) { node.data=rec.original; rec.last=""; }
     }
-    document.querySelectorAll("input,textarea,button,a,[title],[aria-label],[placeholder]").forEach(el=>{
+    document.querySelectorAll("input,textarea,button,a,img,[alt],[title],[aria-label],[placeholder]").forEach(el=>{
       const recs=attrRecords.get(el); if(!recs)return;
       Object.keys(recs).forEach(name=>{const rec=recs[name];if(rec.last && el.getAttribute(name)===rec.last){el.setAttribute(name,rec.original);rec.last="";}});
     });
@@ -68,7 +69,7 @@
       if(!value || value.length>650 || !/[A-Za-z\u00C0-\u024F\u4E00-\u9FFF\u0600-\u06FF]/.test(value) || /^([\d\W_]+)$/.test(value)) continue;
       let rec=textRecords.get(node);
       if(!rec){rec={original:current,last:""};textRecords.set(node,rec);}
-      else if(rec.last && current!==rec.last && current!==rec.original){rec.original=current;rec.last="";}
+      else if(current!==rec.original && current!==rec.last){rec.original=current;rec.last="";}
       if(current===rec.original || current===rec.last) tasks.push({get:()=>node.data,set:v=>{node.data=v;rec.last=v;},original:rec.original});
     }
     const attrs=["placeholder","title","aria-label","aria-description","alt"];
@@ -80,7 +81,7 @@
         if(!value||value.length>250||!/[A-Za-z\u00C0-\u024F\u4E00-\u9FFF\u0600-\u06FF]/.test(value))return;
         let recs=attrRecords.get(el);if(!recs){recs={};attrRecords.set(el,recs);}
         let rec=recs[name];if(!rec){rec={original:current,last:""};recs[name]=rec;}
-        else if(rec.last&&current!==rec.last&&current!==rec.original){rec.original=current;rec.last="";}
+        else if(current!==rec.original&&current!==rec.last){rec.original=current;rec.last="";}
         if(current===rec.original||current===rec.last)tasks.push({get:()=>el.getAttribute(name),set:v=>{el.setAttribute(name,v);rec.last=v;},original:rec.original});
       });
     });
@@ -114,6 +115,7 @@
     document.documentElement.dir=next==="ar"?"rtl":"ltr";
     try{localStorage.setItem(key,next);}catch(_){}
     select.value=next;
+    label.textContent=labelNames[next] || "Language";
     const profileLanguage=document.getElementById("preferredLanguage");
     if(profileLanguage)profileLanguage.value=next;
     restore();
