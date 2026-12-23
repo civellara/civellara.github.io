@@ -110,7 +110,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+        import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, signOut, updateProfile, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
         import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -158,7 +158,15 @@
             const countryCode = countrySelect.selectedOptions[0]?.dataset.code || "";
             const preferredLanguage = document.getElementById('preferredLanguage').value || 'en';
             const preferredCurrency = document.getElementById('preferredCurrency').value || 'USD';
-            const marketingConsent = document.getElementById('marketingConsent').checked;const profilePhotoUrl=document.getElementById('profilePhotoUrl').value.trim();if(profilePhotoUrl&&!/^https:\/\//i.test(profilePhotoUrl)){errorMsg.innerText="Profile picture URL must use HTTPS.";errorMsg.style.display="block";return;}
+            const marketingConsent = document.getElementById('marketingConsent').checked;
+            const profilePhotoUrl = document.getElementById('profilePhotoUrl').value.trim();
+            const btn = document.getElementById('register-btn');
+            const errorMsg = document.getElementById('error-msg');
+            if (profilePhotoUrl && !/^https:\/\//i.test(profilePhotoUrl)) {
+                errorMsg.innerText = "Profile picture URL must use HTTPS.";
+                errorMsg.style.display = "block";
+                return;
+            }
             const accountType = document.getElementById('accountType').value;
             const companyDraft = accountType==='company' ? {
               name:document.getElementById('companyName').value.trim(),registration_number:document.getElementById('companyReg').value.trim(),
@@ -166,17 +174,20 @@
               website:document.getElementById('companyWebsite').value.trim(),phone:document.getElementById('companyPhone').value.trim(),
               address:document.getElementById('companyAddress').value.trim(),description:document.getElementById('companyDescription').value.trim()
             } : null;
-            const btn = document.getElementById('register-btn');
-            const errorMsg = document.getElementById('error-msg');
             if (!country || !countryCode) { errorMsg.innerText = "Please select your country."; errorMsg.style.display = "block"; return; }
 
+            btn.disabled = true;
             btn.innerText = "Creating...";
             errorMsg.style.display = "none";
 
+            let createdUser = null;
             try {
-                // 1. Create user in Authentication
+                // Persist the new account locally while its profile and verification are prepared.
+                await setPersistence(auth, browserLocalPersistence);
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                const user = userCredential.user;if(profilePhotoUrl)await updateProfile(user,{photoURL:profilePhotoUrl});
+                const user = userCredential.user;
+                createdUser = user;
+                if (profilePhotoUrl) await updateProfile(user, { photoURL: profilePhotoUrl });
 
                 // 2. Save user data to Firestore Database (matching your screenshot!)
                 await setDoc(doc(db, "users", user.uid), {
@@ -239,7 +250,14 @@
                 await signOut(auth);
                 window.location.href = "./verify-email.html?sent=1";
             } catch (error) {
+                btn.disabled = false;
                 btn.innerText = "Create Account";
+                if (createdUser) {
+                    errorMsg.innerText = "Your Civellara account was created, but setup did not finish. Do not register again. Please use Log in or contact support. Details: " + (error.message || "Account setup incomplete.");
+                    errorMsg.style.display = "block";
+                    console.error("Post-creation registration setup failed:", error);
+                    return;
+                }
                 const friendlyMessages = {
                     "auth/email-already-in-use": "An account already exists with this email. Please sign in or use Forgot password.",
                     "auth/invalid-email": "Enter a valid email address.",
