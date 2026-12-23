@@ -1078,6 +1078,44 @@ if(url.pathname==="/api/owner/payment-settings"&&(request.method==="GET"||reques
   if(url.pathname==="/api/webhooks/resend"&&request.method==="POST"){
    if(!env.RESEND_WEBHOOK_SECRET)return json({error:"Webhook verification is not configured."},503,headers);const raw=await request.text(),id=request.headers.get("svix-id")||"",timestamp=request.headers.get("svix-timestamp")||"",signature=request.headers.get("svix-signature")||"";if(!id||!timestamp||!signature||Math.abs(Date.now()/1000-Number(timestamp))>300)return json({error:"Invalid webhook signature headers."},401,headers);try{const secret=atob(env.RESEND_WEBHOOK_SECRET.replace(/^whsec_/,""));const key=await crypto.subtle.importKey("raw",Uint8Array.from(secret,c=>c.charCodeAt(0)),{name:"HMAC",hash:"SHA-256"},false,["verify"]);const signed=new TextEncoder().encode(id+"."+timestamp+"."+raw);let valid=false;for(const part of signature.split(" ")){const [version,value]=part.split(",");if(version!=="v1"||!value)continue;try{if(await crypto.subtle.verify("HMAC",key,Uint8Array.from(atob(value),c=>c.charCodeAt(0)),signed)){valid=true;break;}}catch{}}if(!valid)return json({error:"Webhook signature verification failed."},401,headers);}catch{return json({error:"Webhook verification failed."},401,headers);}let event;try{event=JSON.parse(raw);}catch{return json({error:"Invalid webhook payload."},400,headers);}const messageId=clean(event.data?.email_id||event.data?.id,160),type=clean(event.type,60);if(messageId){await ensureSchemaOnce(env,"ensureEmailEngineTables",()=>ensureEmailEngineTables(env));const recipient=await env.DB.prepare("SELECT campaign_id,email FROM email_campaign_recipients WHERE provider_message_id=?").bind(messageId).first();if(recipient){await env.DB.prepare("INSERT INTO email_delivery_events (id,provider_message_id,event_type,email,campaign_id,payload_json,created_at) VALUES (?,?,?,?,?,?,?)").bind(crypto.randomUUID(),messageId,type,recipient.email,recipient.campaign_id,JSON.stringify(event).slice(0,12000),new Date().toISOString()).run();if(type==="email.delivered")await env.DB.prepare("UPDATE email_campaign_recipients SET status='delivered',updated_at=? WHERE provider_message_id=?").bind(new Date().toISOString(),messageId).run();if(type==="email.bounced"||type==="email.complained"){await env.DB.prepare("INSERT OR IGNORE INTO email_suppressions (email,reason,created_at) VALUES (?,?,?)").bind(recipient.email,type,new Date().toISOString()).run();await env.DB.prepare("UPDATE email_contacts SET marketing_consent=0,updated_at=? WHERE email=?").bind(new Date().toISOString(),recipient.email).run();}}}return json({received:true},200,headers);
   }
+
+  if(url.pathname==="/api/translate-ui"&&request.method==="POST"){
+   if(!origin||!allowed.includes(origin))return json({error:"Origin not allowed."},403,headers);
+   const b=await request.json().catch(()=>({})),target=clean(b.target_language,12);
+   const languages={"en":"English","zh-CN":"Simplified Chinese","hi":"Hindi","fr":"French","es":"Spanish","ar":"Arabic","pt":"Portuguese","de":"German","sw":"Swahili"};
+   const strings=Array.isArray(b.strings)?b.strings.slice(0,30).map(x=>clean(x,650)): [];
+   if(!languages[target]||!strings.length||strings.some(x=>!x)||strings.join("").length>12000)return json({error:"Provide up to 30 text strings and a supported language."},400,headers);
+   if(target==="en")return json({translations:strings,machine_translated:false},200,headers);
+   if(!env.DB||!env.GEMINI_API_KEY)return json({error:"Translation service is not configured."},503,headers);
+   const ip=request.headers.get("CF-Connecting-IP")||"unknown",ipHash=await sha256hex(ip),windowStart=Math.floor(Date.now()/600000)*600;
+   await env.DB.prepare("CREATE TABLE IF NOT EXISTS translation_public_limits (ip_hash TEXT NOT NULL, window_start INTEGER NOT NULL, request_count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(ip_hash,window_start))").run();
+   await env.DB.prepare("INSERT INTO translation_public_limits (ip_hash,window_start,request_count) VALUES (?,?,1) ON CONFLICT(ip_hash,window_start) DO UPDATE SET request_count=request_count+1").bind(ipHash,windowStart).run();
+   const quota=await env.DB.prepare("SELECT request_count FROM translation_public_limits WHERE ip_hash=? AND window_start=?").bind(ipHash,windowStart).first();
+   if(Number(quota?.request_count||0)>20)return json({error:"Translation request limit reached. Please try again in a few minutes."},429,headers);
+   await ensureSchemaOnce(env,"ensureEmailEngineTables",()=>ensureEmailEngineTables(env));
+   const translations=new Array(strings.length),pending=[];
+   await Promise.all(strings.map(async(original,index)=>{
+    const cacheKey=await sha256hex("ui|"+target+"|"+original);
+    const cached=await env.DB.prepare("SELECT translated_text FROM translation_cache WHERE cache_key=?").bind(cacheKey).first();
+    if(cached)translations[index]=cached.translated_text;else pending.push({index,original,cacheKey});
+   }));
+   if(pending.length){
+    const input=pending.map((item,i)=>({id:i,text:item.original}));
+    const prompt="Translate each text item into "+languages[target]+". Return ONLY a valid JSON array of objects with exactly id and text fields. Keep brand names, personal names, URLs, email addresses, phone numbers, numbers, prices, currencies, measurements, dates, legal wording and reference codes unchanged. Do not add facts, omit meaning, or combine items. Preserve short UI labels naturally. Input JSON: "+JSON.stringify(input);
+    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(env.GEMINI_MODEL||DEFAULT_MODEL)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.1,maxOutputTokens:5000,responseMimeType:"application/json"}})});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)return json({error:"Translation service is temporarily unavailable."},502,headers);
+    let parsed;try{const raw=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();parsed=JSON.parse(raw.replace(/^\`\`\`(?:json)?\s*/i,"").replace(/\s*\`\`\`$/,""));}catch{return json({error:"Translation service returned an invalid response."},502,headers);}
+    if(!Array.isArray(parsed))return json({error:"Translation service returned an invalid response."},502,headers);
+    await Promise.all(pending.map(async(item,i)=>{
+     const found=parsed.find(x=>Number(x.id)===i),translated=typeof found?.text==="string"&&found.text.trim()?found.text.trim():item.original;
+     translations[item.index]=translated;
+     await env.DB.prepare("INSERT OR REPLACE INTO translation_cache (cache_key,source_language,target_language,original_text,translated_text,created_at) VALUES (?,?,?,?,?,?)").bind(item.cacheKey,"auto",target,item.original,translated,new Date().toISOString()).run();
+    }));
+   }
+   return json({translations,machine_translated:true,target_language:target,notice:"Machine translation. Review important legal, financial and property details against the original."},200,headers);
+  }
+
   if(url.pathname==="/api/translate"&&request.method==="POST"){
    const user=await currentUser(request,env);if(!user)return json({error:"Please sign in to translate listing content."},401,headers);
    const b=await request.json().catch(()=>({})),original=clean(b.text,6000),target=clean(b.target_language,12),source=clean(b.source_language,12)||"auto";
