@@ -37,7 +37,7 @@
     let el = node.nodeType === 1 ? node : node.parentElement;
     if (!el) return true;
     if (el.closest(".acp-language-control,[data-no-auto-translate],[translate='no'],[contenteditable='true']")) return true;
-    const blocked = new Set(["SCRIPT","STYLE","NOSCRIPT","CODE","PRE","TEXTAREA","OPTION","SVG","IFRAME","INPUT"]);
+    const blocked = new Set(["SCRIPT","STYLE","NOSCRIPT","CODE","PRE","TEXTAREA","SVG","IFRAME","INPUT"]);
     while (el && el !== document.body) {
       if (blocked.has(el.tagName)) return true;
       if (el.hasAttribute("data-original-title") || el.hasAttribute("data-original-description")) return true;
