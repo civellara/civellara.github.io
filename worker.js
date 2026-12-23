@@ -904,20 +904,32 @@ async function retrieveLibrary(env,question){
    const lastQuestion=messages[messages.length-1].content;
    let library=[];
    try{library=await retrieveLibrary(env,lastQuestion);}catch(error){console.error("Civellara library retrieval failed",error);return json({error:"Civellara knowledge library is temporarily unavailable. Please try again."},503,headers);}
-   if(!library.length&&!env.GEMINI_API_KEY)return json({error:"I could not find a sufficiently relevant answer in the Civellara library yet."},503,headers);
-   const system="You are Civellara AI, a helpful platform-wide assistant for a global marketplace. Help visitors and individual members with properties and land, websites, shops, companies, jobs, business opportunities, listing creation, account navigation, marketplace safety and general questions. You are not limited to property search. Give practical steps and ask one concise clarification when needed. Never claim to perform account actions, publish listings, verify people, make payments or access private account data. Never request passwords, one-time codes, API keys, payment card details or private identity documents. Do not invent live listings, jobs, prices, availability, policies or account status. For transactions, encourage independent due diligence and caution against unsafe off-platform payments. Categories are Property, Website, Company and Opportunity; individual shops and job-seeker features are also available. Answer unrelated questions briefly when useful.";
-   const contents=[{role:"user",parts:[{text:system+"\n\nConversation:"}]}];
-   for(const m of messages)contents.push({role:m.role,parts:[{text:m.content}]});
-   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(env.GEMINI_MODEL||DEFAULT_MODEL)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents,generationConfig:{temperature:.35,maxOutputTokens:900}})});
-   const payload=await response.json().catch(()=>({}));
+   const system="You are Civellara AI, a helpful platform-wide assistant for a global marketplace. Help visitors and individual members with properties and land, websites, shops, companies, jobs, business opportunities, listing creation, account navigation, marketplace safety and general questions. Give practical steps and ask one concise clarification when needed. Never claim to perform account actions, publish listings, verify people, make payments or access private account data. Never request passwords, one-time codes, API keys, payment card details or private identity documents. Do not invent live listings, jobs, prices, availability, policies or account status. For transactions, encourage independent due diligence and caution against unsafe off-platform payments. Answer in the same language as the user's latest message.";
+   const libraryBase=library.map(x=>x.answer).join("\n\n");
    if(!env.GEMINI_API_KEY){
-    const direct=library.map(x=>x.answer).join("\\n\\n");
-    return json({reply:direct,library_used:library.map(x=>x.topic),library_share_target:1,source:"civellara-knowledge-library"},200,headers);
+    if(!library.length)return json({error:"I could not find a sufficiently relevant answer in the Civellara library yet."},503,headers);
+    return json({reply:libraryBase,library_used:library.map(x=>x.topic),library_share:1,source:"civellara-knowledge-library"},200,headers);
    }
+   const libraryContext=library.map((item,i)=>"LIBRARY ITEM "+(i+1)+" ["+item.topic+"]\n"+item.answer).join("\n\n");
+   const instructions=library.length
+    ?"The approved library material below is authoritative and must be the main answer. Your task is to provide ONLY a short supplemental note that adds a useful detail not already stated. Do not repeat the library material. Do not invent platform policies, fees, availability or capabilities. Keep the supplemental note concise; the server will append it after the library answer and enforce that the library supplies at least 70% of the final answer by word count.\n\nAPPROVED LIBRARY MATERIAL:\n"+libraryContext
+    :"No sufficiently relevant approved library material was found. Give a concise general answer, and clearly identify any Civellara-specific detail you cannot confirm.";
+   const contents=[{role:"user",parts:[{text:system+"\n\n"+instructions+"\n\nConversation:"}]}];
+   for(const m of messages)contents.push({role:m.role,parts:[{text:m.content}]});
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(env.GEMINI_MODEL||DEFAULT_MODEL)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents,generationConfig:{temperature:.25,maxOutputTokens:library.length?240:900}})});
+   const payload=await response.json().catch(()=>({}));
    if(!response.ok){console.warn("Civellara global AI provider error",response.status);return json({error:"Civellara AI is temporarily unavailable. Please try again shortly."},502,headers);}
-   const reply=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();
-   if(!reply)return json({error:"Civellara AI could not prepare a response. Please try again."},502,headers);
-   return json({reply,library_used:library.map(x=>x.topic),library_share_target:library.length?0.7:0,source:library.length?"library-first-ai":"general-ai"},200,headers);
+   const generated=(payload.candidates?.[0]?.content?.parts||[]).map(x=>x.text||"").join("").trim();
+   if(!generated)return json({error:"Civellara AI could not prepare a response. Please try again."},502,headers);
+   if(!library.length)return json({reply:generated,library_used:[],library_share:0,source:"general-ai"},200,headers);
+   const baseWords=libraryBase.trim().split(/\s+/).filter(Boolean);
+   const maxSupplementWords=Math.floor(baseWords.length*3/7);
+   const supplementWords=generated.split(/\s+/).filter(Boolean).slice(0,maxSupplementWords);
+   const supplement=supplementWords.join(" ");
+   const reply=supplement?libraryBase+"\n\n"+supplement:libraryBase;
+   const libraryWords=baseWords.length,finalWords=reply.trim().split(/\s+/).filter(Boolean).length;
+   const share=finalWords?libraryWords/finalWords:1;
+   return json({reply,library_used:library.map(x=>x.topic),library_share:share,source:"library-first-ai"},200,headers);
   }
   if(url.pathname==="/api/ai-search"&&request.method==="POST"){
    const user=await currentUser(request,env);if(!user)return json({error:"Please sign in to search properties."},401,headers);const b=await request.json(),q=clean(b.query,1200);if(q.length<8)return json({error:"Describe the property you want in more detail."},400,headers);
