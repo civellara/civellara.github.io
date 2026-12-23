@@ -593,6 +593,27 @@ function safeJob(row){let skills=[];try{skills=JSON.parse(row.skills_json||'[]')
 export default {async scheduled(controller,env,ctx){ctx.waitUntil(recheckExternalListings(env,20));ctx.waitUntil(processDueEmailCampaigns(env));},async fetch(request,env,ctx){
  const origin=request.headers.get("Origin")||"";const allowed=(env.ALLOWED_ORIGIN||"https://civellara.github.io,https://www.civellara.github.io,https://etidoz1.github.io").split(",").map(x=>x.trim()).filter(Boolean);const headers=cors(origin,allowed);if(request.method==="OPTIONS")return origin&&!allowed.includes(origin)?json({error:"Origin not allowed."},403):new Response(null,{status:204,headers});
  const url=new URL(request.url);if(url.pathname==="/health"&&request.method==="GET")return json({status:"ok",service:"Civellara property marketplace",database:!!env.DB,ai:!!env.GEMINI_API_KEY,global_search:!!env.TAVILY_API_KEY},200,headers);
+  if(url.pathname==="/api/registration/record"&&request.method==="POST"){
+   const user=await currentUser(request,env,false);if(!user)return json({error:"Registration could not be verified."},401,headers);
+   await ensureSchemaOnce(env,"registrationAnalyticsTable",async()=>{await env.DB.prepare("CREATE TABLE IF NOT EXISTS registration_events (user_uid TEXT PRIMARY KEY,country TEXT NOT NULL DEFAULT '',country_code TEXT NOT NULL DEFAULT '',account_type TEXT NOT NULL DEFAULT 'individual',registered_at TEXT NOT NULL)").run();await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_registration_events_registered_at ON registration_events(registered_at)").run();});
+   const b=await request.json().catch(()=>({})),country=clean(b.country,100),countryCode=clean(b.country_code,2).toUpperCase(),accountType=clean(b.account_type,30).toLowerCase();
+   if(!country||!/^[A-Z]{2}$/.test(countryCode))return json({error:"A valid registration country is required."},400,headers);
+   const now=new Date().toISOString();const result=await env.DB.prepare("INSERT OR IGNORE INTO registration_events (user_uid,country,country_code,account_type,registered_at) VALUES (?,?,?,?,?)").bind(user.uid,country,countryCode,accountType||"individual",now).run();
+   return json({success:true,recorded:!!result.meta?.changes,already_recorded:!result.meta?.changes},200,headers);
+  }
+  if(url.pathname==="/api/owner/registration-stats"&&request.method==="GET"){
+   const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(await userRole(user,env)!=="owner")return json({error:"Owner authority required."},403,headers);
+   await ensureSchemaOnce(env,"registrationAnalyticsTable",async()=>{await env.DB.prepare("CREATE TABLE IF NOT EXISTS registration_events (user_uid TEXT PRIMARY KEY,country TEXT NOT NULL DEFAULT '',country_code TEXT NOT NULL DEFAULT '',account_type TEXT NOT NULL DEFAULT 'individual',registered_at TEXT NOT NULL)").run();await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_registration_events_registered_at ON registration_events(registered_at)").run();});
+   const [total,today,week,month,countries]=await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS total FROM registration_events").first(),
+    env.DB.prepare("SELECT COUNT(*) AS total FROM registration_events WHERE date(registered_at)=date('now')").first(),
+    env.DB.prepare("SELECT COUNT(*) AS total FROM registration_events WHERE registered_at>=datetime('now','-7 days')").first(),
+    env.DB.prepare("SELECT COUNT(*) AS total FROM registration_events WHERE strftime('%Y-%m',registered_at)=strftime('%Y-%m','now')").first(),
+    env.DB.prepare("SELECT country,country_code,COUNT(*) AS total FROM registration_events GROUP BY country,country_code ORDER BY total DESC,country ASC LIMIT 20").all()
+   ]);
+   return json({total:total?.total||0,today:today?.total||0,last_7_days:week?.total||0,this_month:month?.total||0,countries:countries.results||[],counting_since:"activation",timezone:"UTC"},200,headers);
+  }
+
  if(origin&&!allowed.includes(origin))return json({error:"Origin not allowed."},403,headers);
  try{
 
