@@ -34,8 +34,12 @@ test("registration persists the account and distinguishes post-creation failures
 });
 test("login does not sign out a user for unrelated downstream failures",()=>{
   const source=moduleSource(read("login.html"));
-  const catchBlock=source.slice(source.indexOf("} catch (error) {"));
-  assert.ok(!catchBlock.includes("signOut(auth)"));
+  const submitHandler=source.slice(source.indexOf("document.getElementById('login-form').addEventListener"));
+  const catchStart=submitHandler.indexOf("} catch (error) {");
+  const catchEnd=submitHandler.indexOf("\n            }\n        });",catchStart);
+  assert.ok(catchStart>=0&&catchEnd>catchStart,"login submit catch block must exist");
+  const catchBlock=submitHandler.slice(catchStart,catchEnd);
+  assert.ok(!catchBlock.includes("signOut(auth)"),"unrelated downstream failures must not sign the user out");
   assert.ok(source.includes("await setPersistence(auth, browserLocalPersistence)"));
 });
 test("Firebase login and registration module scripts parse",()=>{
