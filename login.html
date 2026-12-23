@@ -171,7 +171,7 @@
                 const role = String(accessData.role || "user").toLowerCase();
                 let companyAccount=profile.exists() && profile.data().accountType === "company";
                 try { const r=await fetch("https://agentcopilot-html.miaj66355.workers.dev/api/company/me",{headers:{Authorization:"Bearer "+await credential.user.getIdToken()}}); if(r.ok){const d=await r.json();companyAccount=companyAccount||!!d.company;} } catch (_) {}
-                window.location.replace(["admin", "owner"].includes(role) ? "./admin.html" : (companyAccount ? "./company.html" : "./dashboard.html"));
+                const requestedReturn = new URLSearchParams(window.location.search).get("returnTo") || ""; const safeReturn = /^(shops\.html)(#open-shop)?$/.test(requestedReturn) ? "./" + requestedReturn : ""; window.location.replace(safeReturn || (["admin", "owner"].includes(role) ? "./admin.html" : (companyAccount ? "./company.html" : "./dashboard.html")));
             } catch (error) {
                 if (auth.currentUser) await signOut(auth);
                 btn.innerText = "Sign In";
