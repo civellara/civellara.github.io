@@ -152,6 +152,11 @@
                 await setPersistence(auth, browserLocalPersistence);
                 const credential = await signInWithEmailAndPassword(auth, email, password);
                 if (!credential.user.emailVerified) { await sendEmailVerification(credential.user); await signOut(auth); throw new Error("Your email is not verified yet. We sent a fresh verification link. Open it, then sign in again."); }
+                const requestedReturn = new URLSearchParams(window.location.search).get("returnTo") || "";
+                if (requestedReturn === "shop-dashboard.html") {
+                    window.location.replace("./shop-dashboard.html");
+                    return;
+                }
                 const profile = await getDoc(doc(db, "users", credential.user.uid));
                 const profileData = profile.exists() ? profile.data() : {};
                 const browserLang = (navigator.languages && navigator.languages[0] || navigator.language || "en").toLowerCase();
