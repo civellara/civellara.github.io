@@ -1,6 +1,6 @@
 import{getApp,getApps,initializeApp}from"https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import{getAuth,signInWithEmailAndPassword,setPersistence,browserLocalPersistence,signOut}from"https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-const cfg={apiKey:"AIzaSyDDWexZIGRtfkw5unI1jsGzcBS8Ind-d8",authDomain:"agentcopilot-98817.firebaseapp.com",projectId:"agentcopilot-98817",storageBucket:"agentcopilot-98817.firebasestorage.app",messagingSenderId:"1061657518684",appId:"1:106165751868:web:5db7baa214b1d2da08fc99"};
+const cfg={apiKey:"AIzaSyDDWexZIGRtfkw5unI1jsGzcBS8Ind-dP8",authDomain:"agentcopilot-98817.firebaseapp.com",projectId:"agentcopilot-98817",storageBucket:"agentcopilot-98817.firebasestorage.app",messagingSenderId:"1061657518684",appId:"1:106165751868:web:5db7baa214b1d2da08fc99"};
 const app=getApps().length?getApp():initializeApp(cfg),auth=getAuth(app),API="https://civellara-shops-api.miaj66355.workers.dev";
 const $=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let shop=null,products=[];
