@@ -68,3 +68,11 @@ test("registration searches HTML language options using an array conversion",()=
   assert.ok(source.includes("Array.from(languageSelect.options).find(option => option.value.toLowerCase() === browserMatch)"));
   assert.ok(!source.includes("languageSelect.options.find("),"HTMLOptionsCollection does not implement Array.find");
 });
+
+
+test("verification page uses the same Firebase SDK and explicit Civellara continue URL",()=>{
+  const verify=read("verify-email.js");
+  assert.ok(verify.includes("firebase-app.js/13.5.1"));
+  assert.ok(verify.includes("firebase-auth.js/13.5.1"));
+  assert.ok(verify.includes("sendEmailVerification(auth.currentUser,{url:window.location.origin+'/verify-email.html',handleCodeInApp:false})"));
+});
