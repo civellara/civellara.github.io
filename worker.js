@@ -36,7 +36,7 @@ async function userRole(user,env){
    const d=await r.json(),role=String(d.fields?.role?.stringValue||"user").toLowerCase();
    // Never grant platform-owner authority from a profile field alone.
    // The owner role is bound to the verified Firebase identity.
-   if(role==="owner")return String(user.email||"").trim().toLowerCase()==="etidoel160@gmail.com"?"owner":"user";
+   if(role==="owner"){const ownerEmail=String(env.OWNER_EMAIL||"").trim().toLowerCase();return ownerEmail&&String(user.email||"").trim().toLowerCase()===ownerEmail?"owner":"user";}
    return role==="admin"?"admin":"user";
   }
  }catch{}
