@@ -1,5 +1,5 @@
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
-function json(data,status=200,headers={}){return new Response(JSON.stringify(data),{status,headers:Object.assign({"Content-Type":"application/json; charset=utf-8"},headers)});}
+function json(data,status=200,headers={}){return new Response(JSON.stringify(data),{status,headers:Object.assign({"Content-Type":"application/json; charset=utf-8","Cache-Control":"private, no-store, max-age=0","Pragma":"no-cache","Vary":"Authorization"},headers)});}
 function clean(v,n=500){return typeof v==="string"?v.trim().slice(0,n):"";}
 function cleanExternalSnippet(value){
  let text=typeof value==="string"?value:"";
@@ -30,7 +30,16 @@ async function currentUser(request,env,requireVerified=true){
 
 async function userRole(user,env){
  const url="https://firestore.googleapis.com/v1/projects/agentcopilot-98817/databases/(default)/documents/users/"+encodeURIComponent(user.uid);
- try{const r=await fetch(url,{headers:{Authorization:"Bearer "+user.token}});if(r.ok){const d=await r.json();const role=String(d.fields?.role?.stringValue||"user").toLowerCase();return role==="owner"?"owner":role==="admin"?"admin":"user";}}catch{}
+ try{
+  const r=await fetch(url,{headers:{Authorization:"Bearer "+user.token}});
+  if(r.ok){
+   const d=await r.json(),role=String(d.fields?.role?.stringValue||"user").toLowerCase();
+   // Never grant platform-owner authority from a profile field alone.
+   // The owner role is bound to the verified Firebase identity.
+   if(role==="owner")return String(user.email||"").trim().toLowerCase()==="etidoel160@gmail.com"?"owner":"user";
+   return role==="admin"?"admin":"user";
+  }
+ }catch{}
  return "user";
 }
 const schemaReadyByDb = new WeakMap();
