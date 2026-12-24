@@ -165,7 +165,7 @@
         const languageSelect = document.getElementById('preferredLanguage');
         const supportedLanguages = Array.from(languageSelect.options).map(option => option.value.toLowerCase());
         const browserMatch = supportedLanguages.find(code => browserLanguage === code || browserLanguage.startsWith(code + '-'));
-        if (browserMatch) languageSelect.value = languageSelect.options.find(option => option.value.toLowerCase() === browserMatch)?.value || 'en';
+        if (browserMatch) languageSelect.value = Array.from(languageSelect.options).find(option => option.value.toLowerCase() === browserMatch)?.value || 'en';
         const currencyByCountry = {NG:'NGN',CN:'CNY',IN:'INR',GB:'GBP',US:'USD',CA:'CAD',AU:'AUD',ZA:'ZAR',KE:'KES',GH:'GHS'};
         countrySelect.addEventListener('change', () => {
           const code = countrySelect.selectedOptions[0]?.dataset.code || '';
