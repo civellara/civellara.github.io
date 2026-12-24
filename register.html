@@ -87,15 +87,8 @@
                 <select id="accountType" required><option value="individual">Individual account</option><option value="freelancer">Freelancer / job seeker</option><option value="employer">Employer / recruiter</option><option value="company">Company account</option></select>
                  <section id="jobAccountFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px"><strong id="jobAccountTitle" style="display:block;margin-bottom:8px">Professional account</strong><p id="jobAccountHint" style="font-size:.82rem;color:var(--text-muted);margin:0">You can complete your professional profile after verifying your email.</p></section>
                 <section id="companyFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px">
-                  <strong style="display:block;margin-bottom:10px">Company information</strong>
-                  <input id="companyName" type="text" placeholder="Registered company name">
-                  <input id="companyReg" type="text" placeholder="Business registration number (if available)">
-                  <input id="companyCategory" type="text" placeholder="Business category (e.g. Real Estate Agency)" >
-                  <input id="companyWebsite" type="url" placeholder="Company website (https://...)" >
-                  <input id="companyPhone" type="tel" placeholder="Company phone number">
-                  <input id="companyAddress" type="text" placeholder="Business address">
-                  <textarea id="companyDescription" rows="3" placeholder="Describe what your company does (at least 30 characters)" style="width:100%;padding:12px;border-radius:8px;background:var(--bg-card);border:1px solid var(--border-color);color:var(--text-primary);margin-bottom:12px"></textarea>
-                  <small style="color:var(--text-muted)">Company profiles begin as pending review. Registration does not automatically mean the company is verified.</small>
+                  <strong style="display:block;margin-bottom:8px">Company account</strong>
+                  <p style="font-size:.84rem;color:var(--text-muted);margin:0">First create your personal Civellara login with your name and email. After verifying your email and signing in, open Company Workspace to submit your company's details for review. You will not need to create another account.</p>
                 </section>
                 <div class="password-field"><input type="password" id="password" placeholder="Password (min 6 chars)" autocomplete="new-password" required><button type="button" class="password-visibility" data-password-toggle="password" aria-label="Show password" aria-pressed="false" title="Show password"><span class="visibility-label">Show password</span><svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 4-.8"/></svg></button></div>
                 <button type="submit" id="register-btn">Create Account</button>
@@ -196,12 +189,6 @@
                 return;
             }
             const accountType = document.getElementById('accountType').value;
-            const companyDraft = accountType==='company' ? {
-              name:document.getElementById('companyName').value.trim(),registration_number:document.getElementById('companyReg').value.trim(),
-              country,category:document.getElementById('companyCategory').value.trim(),email:email.trim().toLowerCase(),
-              website:document.getElementById('companyWebsite').value.trim(),phone:document.getElementById('companyPhone').value.trim(),
-              address:document.getElementById('companyAddress').value.trim(),description:document.getElementById('companyDescription').value.trim()
-            } : null;
             if (!country || !countryCode) { errorMsg.innerText = "Please select your country."; errorMsg.style.display = "block"; return; }
 
             btn.disabled = true;
@@ -232,7 +219,6 @@
                     accountType: accountType,
                     ...(accountType==="freelancer" ? { jobSeekerProfile: { status: "profile_incomplete", country, preferredLanguage } } : {}),
                     ...(accountType==="employer" ? { employerProfile: { status: "profile_incomplete", country } } : {}),
-                    ...(companyDraft ? { companyDraft } : {}),
                     createdAt: new Date().toISOString()
                 });
 
