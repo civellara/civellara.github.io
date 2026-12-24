@@ -108,6 +108,34 @@
         </div>
     </div>
 
+    <script>
+      // Surface module/bootstrap failures instead of leaving the registration form inert.
+      window.__civellaraRegistrationReady = false;
+      window.addEventListener("error", function(event) {
+        const box = document.getElementById("error-msg");
+        if (box && !window.__civellaraRegistrationReady) {
+          box.textContent = "Registration could not start: " + (event.message || "A required script failed to load. Refresh the page and try again.");
+          box.style.display = "block";
+        }
+      });
+      window.addEventListener("unhandledrejection", function(event) {
+        const box = document.getElementById("error-msg");
+        if (box && !window.__civellaraRegistrationReady) {
+          const reason = event.reason;
+          box.textContent = "Registration could not start: " + (reason && reason.message ? reason.message : "A required service failed to load.");
+          box.style.display = "block";
+        }
+      });
+      window.setTimeout(function() {
+        if (!window.__civellaraRegistrationReady) {
+          const box = document.getElementById("error-msg");
+          if (box) {
+            box.textContent = "Registration is not ready because its Firebase connection script did not finish loading. Check your connection, refresh, and try again.";
+            box.style.display = "block";
+          }
+        }
+      }, 7000);
+    </script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
         import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, updateProfile, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
@@ -271,6 +299,7 @@
                 errorMsg.style.display = "block";
             }
         });
+        window.__civellaraRegistrationReady = true;
     </script>
 <script src="./theme-sync.js"></script><script src="./localization.js"></script><script src="./ai-assistant.js?v=global-ai-20261222"></script></body>
 </html>
