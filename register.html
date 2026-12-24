@@ -110,7 +110,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, signOut, updateProfile, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+        import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, updateProfile, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
         import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -247,7 +247,8 @@
 
                 // Require proof that the user controls this email address before access.
                 await sendEmailVerification(user, { url: window.location.origin + "/verify-email.html", handleCodeInApp: false });
-                await signOut(auth);
+                // Keep the newly created Firebase session active so verify-email.js can
+                // reload the account, confirm emailVerified, and resend verification if needed.
                 window.location.href = "./verify-email.html?sent=1";
             } catch (error) {
                 btn.disabled = false;
