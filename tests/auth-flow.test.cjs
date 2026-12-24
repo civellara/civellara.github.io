@@ -72,8 +72,8 @@ test("registration searches HTML language options using an array conversion",()=
 
 test("verification page uses the same Firebase SDK and explicit Civellara continue URL",()=>{
   const verify=read("verify-email.js");
-  assert.ok(verify.includes("firebase-app.js/13.5.1"));
-  assert.ok(verify.includes("firebase-auth.js/13.5.1"));
+  assert.ok(verify.includes("/firebasejs/13.5.1/firebase-app.js"));
+  assert.ok(verify.includes("/firebasejs/13.5.1/firebase-auth.js"));
   assert.ok(verify.includes("sendEmailVerification(auth.currentUser,{url:window.location.origin+'/verify-email.html',handleCodeInApp:false})"));
 });
 
