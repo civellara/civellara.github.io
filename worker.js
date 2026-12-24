@@ -977,14 +977,24 @@ async function retrieveLibrary(env,question){
 
    if(url.pathname==="/api/notifications"&&request.method==="GET"){
     const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);
-    await env.DB.prepare("DELETE FROM notifications WHERE user_uid=? AND id NOT IN (SELECT id FROM notifications WHERE user_uid=? ORDER BY created_at DESC,id DESC LIMIT 5)").bind(user.uid,user.uid).run();
-    const rows=await env.DB.prepare("SELECT id,type,title,message,link,read_at,created_at FROM notifications WHERE user_uid=? ORDER BY created_at DESC,id DESC LIMIT 5").bind(user.uid).all();
-    return json({notifications:rows.results||[],unread:(rows.results||[]).filter(x=>!x.read_at).length},200,headers);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_notifications (id TEXT PRIMARY KEY,type TEXT NOT NULL,title TEXT NOT NULL,message TEXT NOT NULL,link TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL)").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_notification_reads (notification_id TEXT NOT NULL,user_uid TEXT NOT NULL,read_at TEXT NOT NULL,PRIMARY KEY(notification_id,user_uid))").run();
+    await env.DB.prepare("DELETE FROM notifications WHERE user_uid=? AND id NOT IN (SELECT id FROM notifications WHERE user_uid=? ORDER BY created_at DESC,id DESC LIMIT 50)").bind(user.uid,user.uid).run();
+    const own=await env.DB.prepare("SELECT id,type,title,message,link,read_at,created_at FROM notifications WHERE user_uid=? ORDER BY created_at DESC,id DESC LIMIT 50").bind(user.uid).all();
+    let items=own.results||[];
+    if(await isAdmin(user,env)){
+      const global=await env.DB.prepare("SELECT n.id,n.type,n.title,n.message,n.link,n.created_at,r.read_at FROM admin_notifications n LEFT JOIN admin_notification_reads r ON r.notification_id=n.id AND r.user_uid=? ORDER BY n.created_at DESC LIMIT 50").bind(user.uid).all();
+      items=items.concat(global.results||[]).sort((x,y)=>String(y.created_at).localeCompare(String(x.created_at))).slice(0,50);
+    }
+    return json({notifications:items,unread:items.filter(x=>!x.read_at).length},200,headers);
    }
    if(url.pathname.startsWith("/api/notifications/")&&request.method==="PATCH"){
     const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);
-    const id=url.pathname.split("/").pop();const result=await env.DB.prepare("UPDATE notifications SET read_at=? WHERE id=? AND user_uid=?").bind(new Date().toISOString(),id,user.uid).run();
-    return json({success:true,updated:result.meta?.changes||0},200,headers);
+    const id=url.pathname.split("/").pop(),readAt=new Date().toISOString();const result=await env.DB.prepare("UPDATE notifications SET read_at=? WHERE id=? AND user_uid=?").bind(readAt,id,user.uid).run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_notification_reads (notification_id TEXT NOT NULL,user_uid TEXT NOT NULL,read_at TEXT NOT NULL,PRIMARY KEY(notification_id,user_uid))").run();
+    const global=await env.DB.prepare("SELECT id FROM admin_notifications WHERE id=?").bind(id).first();
+    if(global&&await isAdmin(user,env))await env.DB.prepare("INSERT INTO admin_notification_reads(notification_id,user_uid,read_at) VALUES(?,?,?) ON CONFLICT(notification_id,user_uid) DO UPDATE SET read_at=excluded.read_at").bind(id,user.uid,readAt).run();
+    return json({success:true,updated:(result.meta?.changes||0)+(global&&await isAdmin(user,env)?1:0)},200,headers);
    }
    if(url.pathname==="/api/leads"&&request.method==="GET"){
     const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);
