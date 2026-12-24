@@ -51,3 +51,14 @@ test("Firebase login and registration module scripts parse",()=>{
     assert.equal(result.status,0,name+": "+result.stderr);
   }
 });
+
+test("registration keeps the new Firebase session active for email verification",()=>{
+  const source=moduleSource(read("register.html"));
+  assert.ok(source.includes("await sendEmailVerification(user, { url: window.location.origin + \"/verify-email.html\", handleCodeInApp: false })"));
+  assert.ok(source.includes("window.location.href = \"./verify-email.html?sent=1\""));
+  assert.ok(!source.includes("signOut(auth)"),"registration must not sign out before the verification page checks the current user");
+  const verify=read("verify-email.js");
+  assert.ok(verify.includes("onAuthStateChanged(auth"));
+  assert.ok(verify.includes("await auth.currentUser.reload()"));
+  assert.ok(verify.includes("auth.currentUser.emailVerified"));
+});
