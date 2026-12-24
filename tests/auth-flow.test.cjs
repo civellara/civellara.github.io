@@ -62,3 +62,9 @@ test("registration keeps the new Firebase session active for email verification"
   assert.ok(verify.includes("await auth.currentUser.reload()"));
   assert.ok(verify.includes("auth.currentUser.emailVerified"));
 });
+
+test("registration searches HTML language options using an array conversion",()=>{
+  const source=moduleSource(read("register.html"));
+  assert.ok(source.includes("Array.from(languageSelect.options).find(option => option.value.toLowerCase() === browserMatch)"));
+  assert.ok(!source.includes("languageSelect.options.find("),"HTMLOptionsCollection does not implement Array.find");
+});
