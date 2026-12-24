@@ -76,3 +76,9 @@ test("verification page uses the same Firebase SDK and explicit Civellara contin
   assert.ok(verify.includes("firebase-auth.js/13.5.1"));
   assert.ok(verify.includes("sendEmailVerification(auth.currentUser,{url:window.location.origin+'/verify-email.html',handleCodeInApp:false})"));
 });
+
+
+test("unverified login resend uses the approved Civellara verification return URL",()=>{
+  const source=moduleSource(read("login.html"));
+  assert.ok(source.includes('sendEmailVerification(credential.user, { url: window.location.origin + "/verify-email.html", handleCodeInApp: false })'));
+});
