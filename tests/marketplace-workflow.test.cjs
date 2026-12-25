@@ -80,3 +80,8 @@ test('shop manager profile and product actions match the API',()=>{
  assert.ok(shopsWorker.includes('website_url=?'));
  assert.ok(shopsWorker.includes('banner_url=?'));
 });
+
+test('shop manager no longer calls the removed claim endpoint',()=>{
+ assert.ok(!shopDashboard.includes('/api/shops/claim'));
+ assert.ok(shopDashboard.includes('await loadInquiries()'));
+});
