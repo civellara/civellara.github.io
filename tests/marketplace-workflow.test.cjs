@@ -51,3 +51,16 @@ test('shop product purchase starts an inquiry, never an immediate Paystack check
  assert.ok(shopsWorker.includes('New product inquiry'));
  assert.ok(shopsWorker.includes("p.status='active' AND s.status='active'"));
 });
+
+test('shop buyers submit inquiries and never enter Paystack checkout',()=>{
+ for(const field of ['buyer_name','buyer_email','buyer_phone','variant','quantity','needed_by','delivery_location','message'])assert.ok(shopMarketplace.includes('name="'+field+'"')||shopMarketplace.includes(field));
+ assert.ok(shopMarketplace.includes('/api/shop-product-inquiries'));
+ assert.ok(shopMarketplace.includes('data-inquire='));
+ assert.ok(!shopMarketplace.includes('/api/payments/checkout'));
+ assert.ok(shopsWorker.includes('shop_product_inquiries'));
+ assert.ok(shopsWorker.includes('New product inquiry'));
+ assert.ok(shopsWorker.includes('buyer_uid'));
+ assert.ok(shopsWorker.includes('SELECT i.*,p.title AS product_title'));
+ assert.ok(shopDashboard.includes('loadInquiries()'));
+ assert.ok(shopDashboard.includes('renderInquiries'));
+});
