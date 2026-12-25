@@ -776,9 +776,27 @@ if(url.pathname==="/api/owner/payment-settings"&&(request.method==="GET"||reques
 
    if(url.pathname==='/api/marketplace/assets'&&request.method==='GET'){
    const cacheKey=publicCacheKey(request),cached=await readPublicCache(cacheKey);if(cached)return cached;
-   const category=clean(url.searchParams.get('category')||'',24),q=clean(url.searchParams.get('q')||'',100),limit=Math.min(Math.max(Number(url.searchParams.get('limit')||24),1),60);
-   let sql="SELECT a.*,c.logo_url AS company_logo_url,c.website AS company_website,c.name AS company_name FROM marketplace_assets a LEFT JOIN companies c ON c.id=a.company_id WHERE a.status='verified'",args=[];if(['property','website','company','opportunity'].includes(category)){sql+=' AND a.category=?';args.push(category);}if(q){sql+=' AND (a.title LIKE ? OR a.description LIKE ?)';args.push('%'+q+'%','%'+q+'%');}sql+=' ORDER BY a.created_at DESC LIMIT ?';args.push(limit);
-   const r=await env.DB.prepare(sql).bind(...args).all();let assets=(r.results||[]).map(x=>safeMarketplaceAsset(x,false));if(!category||category==='property'){const legacy=await searchProperties(env,url.searchParams,limit,null,request.url,false);assets=assets.concat(legacy.map(x=>({id:x.id,category:'property',title:x.title,description:x.description,price:x.price,currency:x.currency,details:{location:x.location,property_type:x.property_type,purpose:x.purpose,bedrooms:x.bedrooms,bathrooms:x.bathrooms,size_sqm:x.size_sqm,country:x.country,city:x.city,state:x.state},status:'published',verification_level:'legacy_not_reviewed',created_at:x.created_at,updated_at:x.updated_at,is_legacy:true})));}assets.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));const response=json({assets:assets.slice(0,limit)},200,headers);response.headers.set("Cache-Control","public, max-age=30, s-maxage=30, stale-while-revalidate=60");writePublicCache(ctx,cacheKey,response);return response;
+   const category=clean(url.searchParams.get('category')||'',24),q=clean(url.searchParams.get('q')||'',100),limit=Math.min(Math.max(Number(url.searchParams.get('limit')||36),1),60);
+   let assets=[];
+   if(category!=='shop'){
+    let sql="SELECT a.*,c.logo_url AS company_logo_url,c.website AS company_website,c.name AS company_name FROM marketplace_assets a LEFT JOIN companies c ON c.id=a.company_id WHERE a.status='verified'",args=[];
+    if(['property','website','company','opportunity'].includes(category)){sql+=' AND a.category=?';args.push(category);}
+    if(q){sql+=' AND (a.title LIKE ? OR a.description LIKE ?)';args.push('%'+q+'%','%'+q+'%');}
+    sql+=' ORDER BY a.created_at DESC LIMIT ?';args.push(limit);
+    const r=await env.DB.prepare(sql).bind(...args).all();assets=(r.results||[]).map(x=>({...safeMarketplaceAsset(x,false),source_type:'asset'}));
+    if(!category||category==='property'){
+     const legacy=await searchProperties(env,url.searchParams,limit,null,request.url,false);
+     assets=assets.concat(legacy.map(x=>({id:x.id,category:'property',title:x.title,description:x.description,price:x.price,currency:x.currency,details:{location:x.location,property_type:x.property_type,purpose:x.purpose,bedrooms:x.bedrooms,bathrooms:x.bathrooms,size_sqm:x.size_sqm,country:x.country,city:x.city,state:x.state},status:'published',verification_level:'legacy_not_reviewed',created_at:x.created_at,updated_at:x.updated_at,is_legacy:true,source_type:'property'})));
+    }
+   }
+   if(!category||category==='shop'){
+    const pattern='%'+q+'%';
+    const productSql="SELECT p.id,p.title,p.slug,p.description,p.category,p.price_minor,p.currency,p.inventory_qty,p.image_url,p.created_at,s.id AS shop_id,s.name AS shop_name,s.slug AS shop_slug,s.country AS shop_country FROM shop_products p JOIN shops s ON s.id=p.shop_id WHERE p.status='active' AND s.status='active' AND (?='' OR p.title LIKE ? OR p.description LIKE ? OR p.category LIKE ? OR s.name LIKE ? OR s.country LIKE ?) ORDER BY p.created_at DESC LIMIT ?";
+    const products=await env.DB.prepare(productSql).bind(q,pattern,pattern,pattern,pattern,pattern,limit).all();
+    assets=assets.concat((products.results||[]).map(p=>({id:p.id,category:'shop',source_type:'shop_product',title:p.title,description:p.description||'',price:Number(p.price_minor||0)/100,currency:p.currency||'USD',price_minor:Number(p.price_minor||0),image_url:p.image_url||'',product_category:p.category||'General',inventory_qty:Number(p.inventory_qty||0),shop_id:p.shop_id,shop_name:p.shop_name,shop_slug:p.shop_slug,shop_country:p.shop_country,created_at:p.created_at,status:'active'})));
+   }
+   assets.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+   const response=json({assets:assets.slice(0,limit),count:Math.min(assets.length,limit)},200,headers);response.headers.set("Cache-Control","public, max-age=30, s-maxage=30, stale-while-revalidate=60");writePublicCache(ctx,cacheKey,response);return response;
   }
   if(url.pathname==='/api/marketplace/assets'&&request.method==='POST'){
    const user=await currentUser(request,env);if(!user)return json({error:'Sign in before submitting a listing.'},401,headers);const b=await request.json().catch(()=>({})),v=validateMarketplaceSubmission(b);if(v.error)return json({error:v.error},400,headers);
