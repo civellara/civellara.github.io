@@ -28,6 +28,9 @@ test('public marketplace JavaScript parses and category cards are wired to filte
 
 test('public discovery feed combines only approved marketplace assets and active shop products',()=>{assert.ok(worker.includes("p.status='active' AND s.status='active'"));assert.ok(worker.includes("a.status='verified'"));assert.ok(worker.includes("source_type:'shop_product'"));assert.ok(worker.includes("category==='shop'"));assert.ok(hub.includes("a.source_type==='shop_product'"));assert.ok(hub.includes('shop-marketplace.html?q='));assert.ok(hubHtml.includes('Search properties, products, shops, companies or locations'));});
 
+
+test('published property photos are served through the public image route',()=>{assert.ok(worker.includes('publicRow.cover_image=new URL("/api/property-images/"'));assert.ok(worker.includes('SELECT i.r2_key,i.mime_type,i.image_data FROM property_images'));assert.ok(worker.includes('data:([^;,]+);base64'));assert.ok(hub.includes('a.cover_image'));});
+
 test('public marketplace authentication loads independently of browsing',()=>{
  assert.ok(hub.includes('async function initAuth()'));
  assert.ok(hub.includes('initAuth();renderFields();loadPublic()'));
