@@ -1,6 +1,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const worker=fs.readFileSync(path.join(__dirname,'..','worker.js'),'utf8');
 const hub=fs.readFileSync(path.join(__dirname,'..','market-hub.js'),'utf8');
+const hubHtml=fs.readFileSync(path.join(__dirname,'..','market-hub.html'),'utf8');
 const review=fs.readFileSync(path.join(__dirname,'..','market-review.js'),'utf8');
 test('four allowed marketplace categories are enforced',()=>{for(const c of ['property','website','company','opportunity'])assert.ok(worker.includes("'"+c+"'"));assert.ok(worker.includes("category IN ('property','website','company','opportunity')"));});
 test('new submissions are private and require review',()=>{assert.ok(worker.includes('status,verification_level,risk_score,risk_flags_json'));assert.ok(worker.includes('pending_review'));assert.ok(worker.includes("status='verified'"));});
@@ -19,7 +20,7 @@ test('property listings support photo galleries and video tours while keeping ow
 test('public marketplace JavaScript parses and category cards are wired to filter results',()=>{
  const vm=require('node:vm');
  assert.doesNotThrow(()=>{try{new vm.Script(hub,{filename:'market-hub.js'})}catch(error){console.error(error.stack);throw error}});
- for(const c of ['all','property','website','company'])assert.ok(hub.includes('data-category="'+c+'"'),c+' category card');
+ for(const c of ['all','property','website','company'])assert.ok(hubHtml.includes('data-category="'+c+'"'),c+' category card');
  assert.ok(hub.includes("document.querySelectorAll('[data-category]').forEach"));
  assert.ok(hub.includes("selected=b.dataset.category"));
  assert.ok(hub.includes("loadPublic()"));
