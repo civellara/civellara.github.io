@@ -1017,6 +1017,39 @@ async function retrieveLibrary(env,question){
     if(global&&await isAdmin(user,env))await env.DB.prepare("INSERT INTO admin_notification_reads(notification_id,user_uid,read_at) VALUES(?,?,?) ON CONFLICT(notification_id,user_uid) DO UPDATE SET read_at=excluded.read_at").bind(id,user.uid,readAt).run();
     return json({success:true,updated:(result.meta?.changes||0)+(global&&await isAdmin(user,env)?1:0)},200,headers);
    }
+   if(url.pathname==="/api/crm/enquiries"&&request.method==="GET"){
+    const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);
+    const admin=await isAdmin(user,env);
+    const memberships=await env.DB.prepare("SELECT company_id FROM company_members WHERE user_uid=? AND status='active' AND company_id IN (SELECT id FROM companies WHERE status!='suspended')").bind(user.uid).all();
+    const cids=(memberships.results||[]).map(x=>x.company_id),marks=cids.map(()=>"?").join(",");
+    const legacySql="SELECT l.id,l.property_id AS asset_id,l.seller_uid,l.buyer_uid,l.buyer_name,l.buyer_email,l.buyer_phone,l.message,l.status,l.created_at,p.title AS property_title,p.city,p.country,'property' AS category,'property' AS source FROM leads l LEFT JOIN properties p ON p.id=l.property_id "+(admin?"":"WHERE l.seller_uid=? OR l.buyer_uid=? ")+"ORDER BY l.created_at DESC LIMIT 100";
+    const legacy=admin?await env.DB.prepare(legacySql).all():await env.DB.prepare(legacySql).bind(user.uid,user.uid).all();
+    const assetWhere=admin?"1=1":"(e.seller_uid=? OR a.company_id IN ("+(marks||"NULL")+"))";
+    const assetSql="SELECT e.id,e.asset_id,e.seller_uid,e.buyer_uid,e.message,e.status,e.created_at,COALESCE(a.title,p.title,'Marketplace enquiry') AS property_title,'' AS buyer_email,'' AS buyer_phone,'Buyer account' AS buyer_name,'' AS city,'' AS country,COALESCE(a.category,'property') AS category,'marketplace' AS source FROM marketplace_enquiries e LEFT JOIN marketplace_assets a ON a.id=e.asset_id LEFT JOIN properties p ON p.id=e.asset_id WHERE "+assetWhere+" ORDER BY e.created_at DESC LIMIT 100";
+    const asset=admin?await env.DB.prepare(assetSql).all():await env.DB.prepare(assetSql).bind(user.uid,...cids).all();
+    const shopWhere=admin?"1=1":"(s.owner_uid=? OR s.company_id IN ("+(marks||"NULL")+"))";
+    const shopSql="SELECT i.id,i.product_id AS asset_id,s.owner_uid AS seller_uid,i.buyer_uid,i.buyer_name,i.buyer_email,i.buyer_phone,i.details_json,i.status,i.created_at,p.title AS property_title,'shop product' AS category,'shop' AS source,'' AS city,s.country FROM shop_product_inquiries i JOIN shops s ON s.id=i.shop_id LEFT JOIN shop_products p ON p.id=i.product_id WHERE "+shopWhere+" ORDER BY i.created_at DESC LIMIT 100";
+    const shop=admin?await env.DB.prepare(shopSql).all():await env.DB.prepare(shopSql).bind(user.uid,...cids).all();
+    const rows=[...(legacy.results||[]),...(asset.results||[]),...(shop.results||[])].map(x=>{let details={};try{details=JSON.parse(x.details_json||"{}")}catch{};return {...x,buyer_name:x.buyer_name&&x.buyer_name!=="Buyer account"?x.buyer_name:(x.buyer_uid?"Buyer "+String(x.buyer_uid).slice(0,8):"Guest buyer"),message:x.message||details.message||"Product inquiry",buyer_email:x.buyer_email||details.buyer_email||"",buyer_phone:x.buyer_phone||details.buyer_phone||"",variant:details.variant||"",quantity:details.quantity||1,needed_by:details.needed_by||"",delivery_location:details.delivery_location||"",can_update:admin||x.seller_uid===user.uid};}).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,200);
+    return json({leads:rows,total:rows.length},200,headers);
+   }
+   if(url.pathname.startsWith("/api/crm/enquiries/")&&request.method==="PATCH"){
+    const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);
+    const id=decodeURIComponent(url.pathname.split("/").pop()||""),b=await request.json().catch(()=>({})),status=clean(b.status,20).toLowerCase();
+    if(!["new","contacted","viewing","closed","lost"].includes(status))return json({error:"Invalid enquiry stage."},400,headers);
+    const admin=await isAdmin(user,env);
+    let row=await env.DB.prepare("SELECT id,seller_uid,buyer_uid FROM leads WHERE id=?").bind(id).first(),table="leads";
+    if(!row){row=await env.DB.prepare("SELECT id,seller_uid,buyer_uid FROM marketplace_enquiries WHERE id=?").bind(id).first();table="marketplace_enquiries";}
+    if(!row){row=await env.DB.prepare("SELECT i.id,s.owner_uid AS seller_uid,i.buyer_uid FROM shop_product_inquiries i JOIN shops s ON s.id=i.shop_id WHERE i.id=?").bind(id).first();table="shop_product_inquiries";}
+    if(!row)return json({error:"Enquiry not found."},404,headers);
+    let allowed=admin||row.seller_uid===user.uid;
+    if(!allowed){const member=await env.DB.prepare("SELECT 1 AS ok FROM company_members m JOIN shops s ON s.company_id=m.company_id WHERE m.user_uid=? AND m.status='active' AND s.owner_uid=? LIMIT 1").bind(user.uid,row.seller_uid).first();allowed=!!member;}
+    if(!allowed)return json({error:"Only the listing or shop owner can update this enquiry."},403,headers);
+    if(table==="leads")await env.DB.prepare("UPDATE leads SET status=?,updated_at=? WHERE id=?").bind(status,new Date().toISOString(),id).run();
+    else await env.DB.prepare("UPDATE "+table+" SET status=? WHERE id=?").bind(status,id).run();
+    if(row.buyer_uid)try{await notify(env,row.buyer_uid,"lead_update","Enquiry updated","The seller changed your enquiry status to "+status+".","./leads.html")}catch(e){console.error("CRM enquiry notification failed",e)}
+    return json({success:true,status},200,headers);
+   }
    if(url.pathname==="/api/leads"&&request.method==="GET"){
     const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);
     const admin=await isAdmin(user,env);const sql="SELECT l.*,p.title AS property_title,p.city,p.country,p.price,p.currency,p.seller_name FROM leads l LEFT JOIN properties p ON p.id=l.property_id "+(admin?"":"WHERE l.seller_uid=? OR l.buyer_uid=? ")+"ORDER BY l.created_at DESC LIMIT 100";
