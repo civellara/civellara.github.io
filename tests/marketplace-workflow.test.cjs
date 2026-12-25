@@ -20,11 +20,14 @@ test('property listings support photo galleries and video tours while keeping ow
 test('public marketplace JavaScript parses and category cards are wired to filter results',()=>{
  const vm=require('node:vm');
  assert.doesNotThrow(()=>{try{new vm.Script(hub,{filename:'market-hub.js'})}catch(error){console.error(error.stack);throw error}});
- for(const c of ['all','property','website','company'])assert.ok(hubHtml.includes('data-category="'+c+'"'),c+' category card');
+ for(const c of ['all','property','website','company','shop'])assert.ok(hubHtml.includes('data-category="'+c+'"'),c+' category card');
  assert.ok(hub.includes("document.querySelectorAll('[data-category]').forEach"));
  assert.ok(hub.includes("selected=b.dataset.category"));
  assert.ok(hub.includes("loadPublic()"));
 });
+
+test('public discovery feed combines only approved marketplace assets and active shop products',()=>{assert.ok(worker.includes("p.status='active' AND s.status='active'"));assert.ok(worker.includes("a.status='verified'"));assert.ok(worker.includes("source_type:'shop_product'"));assert.ok(worker.includes("category==='shop'"));assert.ok(hub.includes("a.source_type==='shop_product'"));assert.ok(hub.includes('shop-marketplace.html?q='));assert.ok(hubHtml.includes('Search properties, products, shops, companies or locations'));});
+
 test('public marketplace authentication loads independently of browsing',()=>{
  assert.ok(hub.includes('async function initAuth()'));
  assert.ok(hub.includes('initAuth();renderFields();loadPublic()'));
