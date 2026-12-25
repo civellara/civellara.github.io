@@ -83,12 +83,18 @@
                   <input id="marketingConsent" type="checkbox" style="width:auto;margin:3px 0 0">
                   <span>Send me optional Civellara product news and marketplace updates. I can unsubscribe at any time.</span>
                 </label>
-                <label for="accountType" style="display:block;text-align:left;font-size:.85rem;margin:0 0 7px">Account type</label>
-                <select id="accountType" required><option value="individual">Individual account</option><option value="freelancer">Freelancer / job seeker</option><option value="employer">Employer / recruiter</option><option value="company">Company account</option></select>
-                 <section id="jobAccountFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px"><strong id="jobAccountTitle" style="display:block;margin-bottom:8px">Professional account</strong><p id="jobAccountHint" style="font-size:.82rem;color:var(--text-muted);margin:0">You can complete your professional profile after verifying your email.</p></section>
+                <label style="display:block;text-align:left;font-size:.9rem;font-weight:650;margin:8px 0 9px">Choose your account</label>
+                <div id="accountTypeRail" role="group" aria-label="Choose account type" style="display:flex;gap:9px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:3px 2px 12px;margin:0 -2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;touch-action:pan-x">
+                  <button type="button" class="account-type-option active" data-account-type="individual" aria-pressed="true" style="flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--accent);border-radius:999px;padding:11px 17px;background:var(--accent);color:white;font-weight:650">Personal account</button>
+                  <button type="button" class="account-type-option" data-account-type="company" aria-pressed="false" style="flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--border-color);border-radius:999px;padding:11px 17px;background:transparent;color:inherit">Company account</button>
+                  <button type="button" class="account-type-option" data-account-type="freelancer" aria-pressed="false" style="flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--border-color);border-radius:999px;padding:11px 17px;background:transparent;color:inherit">Freelancer</button>
+                  <button type="button" class="account-type-option" data-account-type="employer" aria-pressed="false" style="flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--border-color);border-radius:999px;padding:11px 17px;background:transparent;color:inherit">Employer</button>
+                </div>
+                <select id="accountType" required aria-label="Selected account type" hidden><option value="individual">Personal account</option><option value="company">Company account</option><option value="freelancer">Freelancer</option><option value="employer">Employer</option></select>
+                <section id="jobAccountFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px"><strong id="jobAccountTitle" style="display:block;margin-bottom:8px">Professional account</strong><p id="jobAccountHint" style="font-size:.84rem;color:var(--text-muted);margin:0">Complete your professional profile after creating your account.</p></section>
                 <section id="companyFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px">
-                  <strong style="display:block;margin-bottom:8px">Company account</strong>
-                  <p style="font-size:.84rem;color:var(--text-muted);margin:0">First create your personal Civellara login with your name and email. After verifying your email and signing in, open Company Workspace to submit your company's details for review. You will not need to create another account.</p>
+                  <strong style="display:block;margin-bottom:8px">Company registration</strong>
+                  <p style="font-size:.84rem;color:var(--text-muted);margin:0">Create your company account using the account holder's details below. After email verification, Civellara will take you to the Company Workspace to complete your company profile and submit it for review. You will not need a second login.</p>
                 </section>
                 <div class="password-field"><input type="password" id="password" placeholder="Password (min 6 chars)" autocomplete="new-password" required><button type="button" class="password-visibility" data-password-toggle="password" aria-label="Show password" aria-pressed="false" title="Show password"><span class="visibility-label">Show password</span><svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 4-.8"/></svg></button></div>
                 <button type="submit" id="register-btn">Create Account</button>
@@ -167,7 +173,23 @@
 
         const profilePhotoInput=document.getElementById('profilePhotoUrl'),profilePhotoPreview=document.getElementById('profilePhotoPreview');profilePhotoInput.addEventListener('input',()=>{const u=profilePhotoInput.value.trim();if(/^https:\/\//i.test(u)){profilePhotoPreview.src=u;profilePhotoPreview.hidden=false}else{profilePhotoPreview.removeAttribute('src');profilePhotoPreview.hidden=true}});profilePhotoPreview.onerror=()=>{profilePhotoPreview.hidden=true};
         const accountType=document.getElementById('accountType'),companyFields=document.getElementById('companyFields'),jobAccountFields=document.getElementById('jobAccountFields');
-        function toggleCompanyFields(){const isCompany=accountType.value==='company',jobType=['freelancer','employer'].includes(accountType.value);companyFields.hidden=!isCompany;jobAccountFields.hidden=!jobType;document.getElementById('jobAccountTitle').textContent=accountType.value==='freelancer'?'Freelancer / job seeker account':'Employer / recruiter account';document.getElementById('jobAccountHint').textContent=accountType.value==='freelancer'?'Build a professional profile, showcase your skills and apply for opportunities.':'Create an employer profile, publish vacancies and review applicants after job moderation.';}accountType.addEventListener('change',toggleCompanyFields);toggleCompanyFields();
+        const accountTypeRail=document.getElementById('accountTypeRail');
+        function toggleCompanyFields(){
+          const selected=accountType.value,isCompany=selected==='company',jobType=['freelancer','employer'].includes(selected);
+          companyFields.hidden=!isCompany;jobAccountFields.hidden=!jobType;
+          document.getElementById('jobAccountTitle').textContent=selected==='freelancer'?'Freelancer account':'Employer account';
+          document.getElementById('jobAccountHint').textContent=selected==='freelancer'?'Create your login, then build your professional profile, showcase your skills and apply for opportunities.':'Create your login, then set up your organisation profile, publish vacancies and review applicants after moderation.';
+          accountTypeRail.querySelectorAll('[data-account-type]').forEach(button=>{
+            const active=button.dataset.accountType===selected;
+            button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
+            button.style.background=active?'var(--accent)':'transparent';button.style.color=active?'white':'inherit';button.style.borderColor=active?'var(--accent)':'var(--border-color)';
+          });
+        }
+        accountTypeRail.addEventListener('click',event=>{
+          const button=event.target.closest('[data-account-type]');if(!button)return;
+          accountType.value=button.dataset.accountType;toggleCompanyFields();
+        });
+        accountType.addEventListener('change',toggleCompanyFields);toggleCompanyFields();
 
         document.getElementById('register-form').addEventListener('submit', async (e) => {
             e.preventDefault();
