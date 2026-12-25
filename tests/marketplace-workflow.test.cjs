@@ -6,6 +6,7 @@ const review=fs.readFileSync(path.join(__dirname,'..','market-review.js'),'utf8'
 const shopMarketplace=fs.readFileSync(path.join(__dirname,'..','shop-marketplace.html'),'utf8');
 const shopsWorker=fs.readFileSync(path.join(__dirname,'..','shops-worker.js'),'utf8');
 const shopDashboard=fs.readFileSync(path.join(__dirname,'..','shop-dashboard.js'),'utf8');
+const shopsPage=fs.readFileSync(path.join(__dirname,'..','shops.html'),'utf8');
 test('four allowed marketplace categories are enforced',()=>{for(const c of ['property','website','company','opportunity'])assert.ok(worker.includes("'"+c+"'"));assert.ok(worker.includes("category IN ('property','website','company','opportunity')"));});
 test('new submissions are private and require review',()=>{assert.ok(worker.includes('status,verification_level,risk_score,risk_flags_json'));assert.ok(worker.includes('pending_review'));assert.ok(worker.includes("status='verified'"));});
 test('public serializer strips contact and evidence keys',()=>{assert.ok(worker.includes('email|phone|whatsapp|contact|password|token|secret|credential|private.?document|identity.?number|evidence|registration|authority|proof|document'));});
@@ -84,4 +85,19 @@ test('shop manager profile and product actions match the API',()=>{
 test('shop manager no longer calls the removed claim endpoint',()=>{
  assert.ok(!shopDashboard.includes('/api/shops/claim'));
  assert.ok(shopDashboard.includes('await loadInquiries()'));
+});
+
+test('all public shop product purchase buttons create inquiries, not Paystack checkouts',()=>{
+ assert.ok(shopsPage.includes('data-inquire='));
+ assert.ok(shopsPage.includes('Buy / Inquire'));
+ assert.ok(shopsPage.includes('shopInquiryForm'));
+ assert.ok(shopsPage.includes('/api/shop-product-inquiries'));
+ assert.ok(!shopsPage.includes('/api/payments/checkout'));
+ assert.ok(!shopMarketplace.includes('PAYMENT_API'));
+ assert.ok(!shopsPage.includes('PAYMENT_API'));
+});
+test('shop applications persist the seller contact email',()=>{
+ assert.ok(shopsPage.includes('email,country,currency'));
+ assert.ok(shopsWorker.includes('applicant_email,status,created_at,updated_at'));
+ assert.ok(shopsWorker.includes('applicantEmail,ts,ts'));
 });
