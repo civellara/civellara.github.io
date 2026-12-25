@@ -5,6 +5,7 @@ const hubHtml=fs.readFileSync(path.join(__dirname,'..','market-hub.html'),'utf8'
 const review=fs.readFileSync(path.join(__dirname,'..','market-review.js'),'utf8');
 const shopMarketplace=fs.readFileSync(path.join(__dirname,'..','shop-marketplace.html'),'utf8');
 const shopsWorker=fs.readFileSync(path.join(__dirname,'..','shops-worker.js'),'utf8');
+const shopDashboard=fs.readFileSync(path.join(__dirname,'..','shop-dashboard.js'),'utf8');
 test('four allowed marketplace categories are enforced',()=>{for(const c of ['property','website','company','opportunity'])assert.ok(worker.includes("'"+c+"'"));assert.ok(worker.includes("category IN ('property','website','company','opportunity')"));});
 test('new submissions are private and require review',()=>{assert.ok(worker.includes('status,verification_level,risk_score,risk_flags_json'));assert.ok(worker.includes('pending_review'));assert.ok(worker.includes("status='verified'"));});
 test('public serializer strips contact and evidence keys',()=>{assert.ok(worker.includes('email|phone|whatsapp|contact|password|token|secret|credential|private.?document|identity.?number|evidence|registration|authority|proof|document'));});
@@ -63,4 +64,19 @@ test('shop buyers submit inquiries and never enter Paystack checkout',()=>{
  assert.ok(shopsWorker.includes('SELECT i.*,p.title AS product_title'));
  assert.ok(shopDashboard.includes('loadInquiries()'));
  assert.ok(shopDashboard.includes('renderInquiries'));
+});
+
+test('shop manager API routes exist and enforce owner scope',()=>{
+ assert.ok(shopsWorker.includes('/manage'));
+ assert.ok(shopsWorker.includes('SELECT * FROM shop_products WHERE shop_id=?'));
+ assert.ok(shopsWorker.includes('productEdit'));
+ assert.ok(shopsWorker.includes("status='archived'"));
+ assert.ok(shopsWorker.includes('await owner(env,user.uid,productEdit[1])'));
+});
+test('shop manager profile and product actions match the API',()=>{
+ for(const path of ['/api/shops/mine','/manage','/api/shop-product-inquiries'])assert.ok(shopDashboard.includes(path));
+ assert.ok(shopDashboard.includes('method:"PATCH"'));
+ assert.ok(shopDashboard.includes('method:"DELETE"'));
+ assert.ok(shopsWorker.includes('website_url=?'));
+ assert.ok(shopsWorker.includes('banner_url=?'));
 });
