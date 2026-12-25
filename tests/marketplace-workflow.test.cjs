@@ -18,7 +18,7 @@ test('property listings support photo galleries and video tours while keeping ow
 
 test('public marketplace JavaScript parses and category cards are wired to filter results',()=>{
  const vm=require('node:vm');
- assert.doesNotThrow(()=>new vm.Script(hub,{filename:'market-hub.js'}));
+ assert.doesNotThrow(()=>{try{new vm.Script(hub,{filename:'market-hub.js'})}catch(error){console.error(error.stack);throw error}});
  for(const c of ['all','property','website','company'])assert.ok(hub.includes('data-category="'+c+'"'),c+' category card');
  assert.ok(hub.includes("document.querySelectorAll('[data-category]').forEach"));
  assert.ok(hub.includes("selected=b.dataset.category"));
