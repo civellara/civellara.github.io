@@ -123,3 +123,25 @@ test('public buyer inquiry route validates input before database writes',async()
  assert.equal(response.status,400);
  assert.match((await response.json()).error,/name and a valid email/i);
 });
+
+test('CRM aggregates legacy property leads, marketplace enquiries and shop product inquiries',()=>{
+ assert.ok(worker.includes('/api/crm/enquiries'));
+ assert.ok(worker.includes('FROM leads l LEFT JOIN properties p'));
+ assert.ok(worker.includes('FROM marketplace_enquiries e LEFT JOIN marketplace_assets a'));
+ assert.ok(worker.includes('FROM shop_product_inquiries i JOIN shops s'));
+ assert.ok(worker.includes('details_json'));
+ assert.ok(worker.includes('can_update:admin||x.seller_uid===user.uid'));
+});
+test('CRM page uses the unified enquiry API and updates the matching enquiry source',()=>{
+ const page=fs.readFileSync(path.join(__dirname,'..','script.js'),'utf8');
+ const crm=page.slice(page.indexOf('async function loadLeads(){'),page.indexOf('async function loadAdmin(){'));
+ assert.ok(crm.includes('/api/crm/enquiries'));
+ assert.ok(page.includes('/api/crm/enquiries/'));
+ assert.ok(crm.includes('delivery_location'));
+ assert.ok(crm.includes('buyer_email?'));
+});
+test('CRM status changes are authorized and restricted to valid stages',()=>{
+ assert.ok(worker.includes('url.pathname.startsWith("/api/crm/enquiries/")&&request.method==="PATCH"'));
+ assert.ok(worker.includes('["new","contacted","viewing","closed","lost"].includes(status)'));
+ assert.ok(worker.includes('Only the listing or shop owner can update this enquiry.'));
+});
