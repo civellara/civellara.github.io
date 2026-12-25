@@ -9,9 +9,22 @@ test('review routes require existing admin or owner authorization',()=>{assert.o
 test('review actions are explicit and audited',()=>{for(const a of ['verify','request_information','reject','suspend','restore_review'])assert.ok(worker.includes(a));assert.ok(worker.includes('marketplace_review_events'));assert.ok(review.includes('Recent review audit trail'));});
 test('frontend provides four category forms and private evidence submission',()=>{for(const c of ['property','website','company','opportunity'])assert.ok(hub.includes(c));assert.ok(hub.includes("visibility:'private'"));assert.ok(hub.includes('awaiting review'));});
 test('admin page sends review actions to protected endpoint',()=>{assert.ok(review.includes('/api/admin/marketplace/assets/'));assert.ok(review.includes('data-action="verify"'));});
-test('legacy property inventory is included but clearly marked unreviewed',()=>{assert.ok(worker.includes("verification_level:'legacy_not_reviewed'"));assert.ok(worker.includes('searchProperties(env,url.searchParams,limit,null,request.url)'));assert.ok(hub.includes('Legacy property listing'));});
+test('legacy property inventory is included but clearly marked unreviewed',()=>{assert.ok(worker.includes("verification_level:'legacy_not_reviewed'"));assert.ok(worker.includes('searchProperties(env,url.searchParams,limit,null,request.url,false)'));assert.ok(hub.includes('Legacy property listing'));});
 test('buyer enquiries require authentication and protect seller contact details',()=>{assert.ok(worker.includes("url.pathname.endsWith('/enquiries')&&request.method==='POST'"));assert.ok(worker.includes('You cannot enquire about your own listing.'));assert.ok(worker.includes('marketplace_enquiries'));assert.ok(hub.includes('Express interest'));});
 test('seller can resubmit only their own listing after information is requested',()=>{assert.ok(worker.includes("row.status!=='more_information_required'"));assert.ok(worker.includes('seller_uid=?'));assert.ok(hub.includes('Edit and resubmit'));});
 test('admin can resolve reported listings through protected route',()=>{assert.ok(worker.includes("/api/admin/marketplace/reports/"));assert.ok(review.includes('data-resolve='));});
 
 test('property listings support photo galleries and video tours while keeping ownership evidence private',()=>{assert.ok(worker.includes('photos_url'));assert.ok(worker.includes('video_tour_url'));assert.ok(worker.includes('ownership_evidence_url'));assert.ok(worker.includes('Do not include passwords'));assert.ok(hub.includes('Property photo gallery URL'));});
+
+test('public marketplace JavaScript parses and category cards are wired to filter results',()=>{
+ const vm=require('node:vm');
+ assert.doesNotThrow(()=>new vm.Script(hub,{filename:'market-hub.js'}));
+ for(const c of ['all','property','website','company'])assert.ok(hub.includes('data-category="'+c+'"'),c+' category card');
+ assert.ok(hub.includes("document.querySelectorAll('[data-category]').forEach"));
+ assert.ok(hub.includes("selected=b.dataset.category"));
+ assert.ok(hub.includes("loadPublic()"));
+});
+test('public marketplace authentication loads independently of browsing',()=>{
+ assert.ok(hub.includes('async function initAuth()'));
+ assert.ok(hub.includes('initAuth();renderFields();loadPublic()'));
+});
