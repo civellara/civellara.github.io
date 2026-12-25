@@ -3,6 +3,8 @@ const worker=fs.readFileSync(path.join(__dirname,'..','worker.js'),'utf8');
 const hub=fs.readFileSync(path.join(__dirname,'..','market-hub.js'),'utf8');
 const hubHtml=fs.readFileSync(path.join(__dirname,'..','market-hub.html'),'utf8');
 const review=fs.readFileSync(path.join(__dirname,'..','market-review.js'),'utf8');
+const shopMarketplace=fs.readFileSync(path.join(__dirname,'..','shop-marketplace.html'),'utf8');
+const shopsWorker=fs.readFileSync(path.join(__dirname,'..','shops-worker.js'),'utf8');
 test('four allowed marketplace categories are enforced',()=>{for(const c of ['property','website','company','opportunity'])assert.ok(worker.includes("'"+c+"'"));assert.ok(worker.includes("category IN ('property','website','company','opportunity')"));});
 test('new submissions are private and require review',()=>{assert.ok(worker.includes('status,verification_level,risk_score,risk_flags_json'));assert.ok(worker.includes('pending_review'));assert.ok(worker.includes("status='verified'"));});
 test('public serializer strips contact and evidence keys',()=>{assert.ok(worker.includes('email|phone|whatsapp|contact|password|token|secret|credential|private.?document|identity.?number|evidence|registration|authority|proof|document'));});
@@ -34,4 +36,18 @@ test('published property photos are served through the public image route',()=>{
 test('public marketplace authentication loads independently of browsing',()=>{
  assert.ok(hub.includes('async function initAuth()'));
  assert.ok(hub.includes('initAuth();renderFields();loadPublic()'));
+});
+
+test('shop product purchase starts an inquiry, never an immediate Paystack checkout',()=>{
+ assert.ok(shopMarketplace.includes('data-inquire='));
+ assert.ok(shopMarketplace.includes('Buy / Inquire'));
+ assert.ok(shopMarketplace.includes('name="variant"'));
+ assert.ok(shopMarketplace.includes('name="quantity"'));
+ assert.ok(shopMarketplace.includes('name="needed_by"'));
+ assert.ok(shopMarketplace.includes('name="delivery_location"'));
+ assert.ok(shopMarketplace.includes('/api/shop-product-inquiries'));
+ assert.ok(!shopMarketplace.includes('/api/payments/checkout'));
+ assert.ok(shopsWorker.includes('shop_product_inquiries'));
+ assert.ok(shopsWorker.includes('New product inquiry'));
+ assert.ok(shopsWorker.includes("p.status='active' AND s.status='active'"));
 });
