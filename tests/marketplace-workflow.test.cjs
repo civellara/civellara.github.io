@@ -101,3 +101,25 @@ test('shop applications persist the seller contact email',()=>{
  assert.ok(shopsWorker.includes('applicant_email,status,created_at,updated_at'));
  assert.ok(shopsWorker.includes('applicantEmail,ts,ts'));
 });
+
+test('shop manager API endpoints are live routes and reject unauthenticated access',async()=>{
+ const worker=new Function(shopsWorker.replace('export default','return'))();
+ const cases=[
+  ['/api/shop-product-inquiries','GET'],
+  ['/api/shops/11111111-1111-4111-8111-111111111111/manage','GET'],
+  ['/api/shops/11111111-1111-4111-8111-111111111111/products/22222222-2222-4222-8222-222222222222','PATCH'],
+  ['/api/shops/11111111-1111-4111-8111-111111111111/products/22222222-2222-4222-8222-222222222222','DELETE']
+ ];
+ for(const [path,method] of cases){
+  const response=await worker.fetch(new Request('https://worker.test'+path,{method}),{}, {});
+  assert.equal(response.status,401,path+' should be a recognized protected route');
+  const payload=await response.json();
+  assert.notEqual(payload.error,'Route not found.',path);
+ }
+});
+test('public buyer inquiry route validates input before database writes',async()=>{
+ const worker=new Function(shopsWorker.replace('export default','return'))();
+ const response=await worker.fetch(new Request('https://worker.test/api/shop-product-inquiries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})}),{}, {});
+ assert.equal(response.status,400);
+ assert.match((await response.json()).error,/name and a valid email/i);
+});
