@@ -191,4 +191,11 @@ test('company registration collects organisation details separately from represe
  assert.ok(workspace.includes('profile?.pendingCompanyProfile||{}'));
  assert.ok(workspace.includes("['cName','name','legalName']"));
  assert.ok(workspace.includes("['cEmail','email','officialEmail']"));
+ assert.ok(register.includes('maxlength="140"'));
+ assert.ok(register.includes('maxlength="254"'));
+ assert.ok(register.includes('maxlength="2000" minlength="30"'));
+ assert.ok(register.includes('Company website must start with https://.'));
+ assert.ok(register.includes('const companyDetails = accountType === "company"'));
+ assert.ok(worker.includes('Company name, country, category, phone, address and a description of at least 30 characters are required.'));
+ assert.ok(worker.includes('exceeds the maximum of'));
 });
