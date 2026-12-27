@@ -4,6 +4,10 @@
 <meta name="robots" content="noindex,nofollow">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+      /* Apply the saved Civellara appearance before the page is painted. */
+      (function(){try{var saved=localStorage.getItem("agentcopilot-theme");document.documentElement.dataset.theme=(saved==="light"?"light":"dark");document.documentElement.style.colorScheme=(saved==="light"?"light":"dark");}catch(e){document.documentElement.dataset.theme="dark";document.documentElement.style.colorScheme="dark";}})();
+    </script>
     <title>Register - Civellara</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -99,6 +103,11 @@
 })();
 </script>
 <style>
+
+/* The Civellara wordmark must always follow the active site appearance. */
+.login-box > h2 { display:block; color:var(--text-main)!important; background:transparent!important; -webkit-text-fill-color:currentColor!important; opacity:1!important; font-weight:800; }
+html[data-theme="light"] .login-box > h2 { color:#172033!important; -webkit-text-fill-color:#172033!important; }
+html[data-theme="dark"] .login-box > h2 { color:#f8fafc!important; -webkit-text-fill-color:#f8fafc!important; }
 
 /* Registration form: clear visual hierarchy and readable controls in both themes. */
 .login-box > h2 { color:var(--text-main);font-size:1.8rem;letter-spacing:-.04em;margin:0 0 5px; }
