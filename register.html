@@ -209,7 +209,10 @@
         }
         accountTypeRail.addEventListener('click',event=>{
           const button=event.target.closest('[data-account-type]');if(!button)return;
-          accountType.value=button.dataset.accountType;toggleCompanyFields();
+          accountType.value=button.dataset.accountType;
+          toggleCompanyFields();
+          // Keep every account choice in the rail; move the viewport to the selected choice.
+          requestAnimationFrame(()=>button.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}));
         });
         accountType.addEventListener('change',toggleCompanyFields);toggleCompanyFields();
 
