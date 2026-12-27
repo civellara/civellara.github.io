@@ -170,12 +170,13 @@ test('company members can update marketplace enquiries in the CRM',()=>{
  assert.ok(worker.includes('JOIN company_members m ON m.company_id=a.company_id WHERE e.id=? AND m.user_uid=?'));
 });
 
-test('registration account type selector shows all choices together on mobile',()=>{
+test('registration account selector keeps readable neighbouring choices visible',()=>{
  const register=fs.readFileSync(path.join(__dirname,'..','register.html'),'utf8');
  assert.ok(register.includes('#accountTypeRail .account-type-option'));
- assert.ok(register.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
- assert.ok(register.includes('overflow:visible!important'));
- assert.ok(register.includes('white-space:normal'));
- assert.ok(!register.includes("button.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})"));
+ assert.ok(register.includes('flex-flow:row nowrap!important'));
+ assert.ok(register.includes('overflow-x:auto!important'));
+ assert.ok(register.includes('flex:0 0 auto!important'));
+ assert.ok(register.includes('color:active?\'white\':\'var(--text-main)\''));
+ assert.ok(register.includes("button.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})"));
  for(const type of ['individual','company','freelancer','employer']) assert.ok(register.includes('data-account-type="'+type+'"'));
 });
