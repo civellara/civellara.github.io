@@ -105,6 +105,10 @@
             <h2>Civellara</h2>
             <p>Create your workspace</p>
             <form id="register-form">
+                <section id="accountHolderFields" style="text-align:left">
+                  <strong id="accountHolderHeading" style="display:block;margin:0 0 5px">Your personal details</strong>
+                  <p id="accountHolderDescription" style="font-size:.82rem;margin:0 0 12px">Create your personal Civellara login.</p>
+                </section>
                 <input type="text" id="name" placeholder="Full Name" required>
                 <label for="profilePhotoUrl" style="display:block;text-align:left;font-size:.85rem;margin:0 0 7px">Profile picture URL (optional, HTTPS)</label>
                 <input type="url" id="profilePhotoUrl" inputmode="url" placeholder="Paste a public image link (https://…)" aria-describedby="profilePhotoHelp">
@@ -237,8 +241,10 @@
           const selected=accountType.value,isCompany=selected==='company',jobType=['freelancer','employer'].includes(selected);
           companyFields.hidden=!isCompany;jobAccountFields.hidden=!jobType;
           ['companyLegalName','companyOfficialEmail','companyCategory','companyPhone','companyAddress','companyDescription'].forEach(id=>{const field=document.getElementById(id);if(field)field.required=isCompany;});
-          document.getElementById('name').placeholder=isCompany?'Authorised representative full name':'Full Name';
-          document.getElementById('email').placeholder=isCompany?'Representative login email':'Email address';
+          document.getElementById('accountHolderHeading').textContent=isCompany?'Authorised representative & login':'Your personal details';
+          document.getElementById('accountHolderDescription').textContent=isCompany?'A real person must manage the company account. Use that representative’s name and individual login email here; the organisation’s own details are collected separately above.':'Create your personal Civellara login.';
+          document.getElementById('name').placeholder=isCompany?'Representative full name':'Full Name';
+          document.getElementById('email').placeholder=isCompany?'Representative personal login email':'Email address';
           const profileLabel=document.querySelector('label[for="profilePhotoUrl"]');
           if(profileLabel)profileLabel.textContent=isCompany?'Representative profile picture URL (optional, HTTPS)':'Profile picture URL (optional, HTTPS)';
           document.getElementById('jobAccountTitle').textContent=selected==='freelancer'?'Freelancer account':'Employer account';
