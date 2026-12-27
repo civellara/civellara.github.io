@@ -299,7 +299,7 @@
             if (companyDetails) {
               const limits = [['legalName',140],['officialEmail',254],['registrationNumber',100],['category',80],['website',300],['phone',50],['address',240],['description',2000],['country',80]];
               const oversized = limits.find(([key,max]) => companyDetails[key].length > max);
-              const validEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(companyDetails.officialEmail);
+              const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(companyDetails.officialEmail);
               if (!companyDetails.legalName || !companyDetails.category || !companyDetails.phone || !companyDetails.address || companyDetails.description.length < 30 || !validEmail) {
                 errorMsg.innerText = "Complete the company name, valid official email, category, phone, address and a description of at least 30 characters.";
                 errorMsg.style.display = "block"; return;
@@ -308,7 +308,7 @@
                 errorMsg.innerText = "The company " + oversized[0] + " is too long. Maximum length: " + oversized[1] + " characters.";
                 errorMsg.style.display = "block"; return;
               }
-              if (companyDetails.website && !/^https:\\/\\//i.test(companyDetails.website)) {
+              if (companyDetails.website && !/^https:\/\//i.test(companyDetails.website)) {
                 errorMsg.innerText = "Company website must start with https://.";
                 errorMsg.style.display = "block"; return;
               }
