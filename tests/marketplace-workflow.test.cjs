@@ -191,6 +191,10 @@ test('company registration collects organisation details separately from represe
  assert.ok(workspace.includes('profile?.pendingCompanyProfile||{}'));
  assert.ok(workspace.includes("['cName','name','legalName']"));
  assert.ok(workspace.includes("['cEmail','email','officialEmail']"));
+ assert.ok(workspace.includes('maxlength="140"'));
+ assert.ok(workspace.includes('maxlength="254"'));
+ assert.ok(workspace.includes('maxlength="2000" minlength="30"'));
+ assert.ok(workspace.includes('Company website must start with https://.'));
  assert.ok(register.includes('maxlength="140"'));
  assert.ok(register.includes('maxlength="254"'));
  assert.ok(register.includes('maxlength="2000" minlength="30"'));
