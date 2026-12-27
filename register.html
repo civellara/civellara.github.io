@@ -18,34 +18,47 @@
         .login-box textarea { background: var(--bg-main); border: 1px solid var(--border-color); color: var(--text-main); }
         .login-box button { width: 100%; padding: 12px; border-radius: 8px; background: var(--accent); color: black; font-weight: 600; cursor: pointer; border: none; transition: opacity 0.2s; }
         .login-box button:hover { opacity: 0.9; }
-/* Keep all account types visible together in one responsive row. */
+/* Keep the account choices in a readable horizontal carousel.
+   The active choice is centred; its neighbours remain visible on both sides. */
 .login-box #accountTypeRail{
-    display:grid!important;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:6px;
+    display:flex!important;
+    flex-flow:row nowrap!important;
+    align-items:center;
+    justify-content:flex-start;
+    gap:8px;
     width:100%;
     max-width:100%;
     box-sizing:border-box;
-    overflow:visible!important;
-    padding:3px 0 12px;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    white-space:nowrap;
+    scrollbar-width:thin;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+    scroll-behavior:smooth;
+    scroll-snap-type:x mandatory;
+    padding:4px 2px 12px;
     margin:0 0 10px;
 }
 .login-box #accountTypeRail .account-type-option{
-    width:100%!important;
-    min-width:0!important;
+    flex:0 0 auto!important;
+    width:auto!important;
+    min-width:112px;
     min-height:44px;
     box-sizing:border-box;
-    display:flex;
+    display:inline-flex;
     align-items:center;
     justify-content:center;
-    white-space:normal;
-    overflow-wrap:anywhere;
+    white-space:nowrap;
     text-align:center;
-    padding:8px 4px!important;
-    font-size:clamp(.62rem,2.5vw,.82rem);
-    line-height:1.15;
+    padding:10px 14px!important;
+    font-size:.82rem;
+    line-height:1.2;
     margin:0;
+    scroll-snap-align:center;
 }
+.login-box #accountTypeRail::-webkit-scrollbar{height:5px}
+.login-box #accountTypeRail::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px}
 </style>
 
 <style>
@@ -211,13 +224,14 @@
           accountTypeRail.querySelectorAll('[data-account-type]').forEach(button=>{
             const active=button.dataset.accountType===selected;
             button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
-            button.style.background=active?'var(--accent)':'transparent';button.style.color=active?'white':'inherit';button.style.borderColor=active?'var(--accent)':'var(--border-color)';
+            button.style.background=active?'var(--accent)':'var(--bg-card)';button.style.color=active?'white':'var(--text-main)';button.style.borderColor=active?'var(--accent)':'var(--border-color)';
           });
         }
         accountTypeRail.addEventListener('click',event=>{
           const button=event.target.closest('[data-account-type]');if(!button)return;
           accountType.value=button.dataset.accountType;
           toggleCompanyFields();
+          requestAnimationFrame(()=>button.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}));
         });
         accountType.addEventListener('change',toggleCompanyFields);toggleCompanyFields();
 
