@@ -18,28 +18,35 @@
         .login-box textarea { background: var(--bg-main); border: 1px solid var(--border-color); color: var(--text-main); }
         .login-box button { width: 100%; padding: 12px; border-radius: 8px; background: var(--accent); color: black; font-weight: 600; cursor: pointer; border: none; transition: opacity 0.2s; }
         .login-box button:hover { opacity: 0.9; }
-/* The account selector is a horizontal carousel, not a vertical stack. */
-.login-box #accountTypeRail .account-type-option{
-    width:auto!important;
-    min-width:max-content;
-    flex:0 0 auto!important;
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    white-space:nowrap;
-    margin:0;
-}
+/* Keep all account types visible together in one responsive row. */
 .login-box #accountTypeRail{
+    display:grid!important;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:6px;
     width:100%;
     max-width:100%;
     box-sizing:border-box;
-    scrollbar-width:thin;
-    scrollbar-color:var(--accent) var(--bg-main);
-    overscroll-behavior-x:contain;
+    overflow:visible!important;
+    padding:3px 0 12px;
+    margin:0 0 10px;
 }
-.login-box #accountTypeRail::-webkit-scrollbar{height:5px}
-.login-box #accountTypeRail::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px}
-    </style>
+.login-box #accountTypeRail .account-type-option{
+    width:100%!important;
+    min-width:0!important;
+    min-height:44px;
+    box-sizing:border-box;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    text-align:center;
+    padding:8px 4px!important;
+    font-size:clamp(.62rem,2.5vw,.82rem);
+    line-height:1.15;
+    margin:0;
+}
+</style>
 
 <style>
 .password-field{width:100%;margin:0 0 16px;text-align:right}
@@ -211,8 +218,6 @@
           const button=event.target.closest('[data-account-type]');if(!button)return;
           accountType.value=button.dataset.accountType;
           toggleCompanyFields();
-          // Keep every account choice in the rail; move the viewport to the selected choice.
-          requestAnimationFrame(()=>button.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}));
         });
         accountType.addEventListener('change',toggleCompanyFields);toggleCompanyFields();
 
