@@ -145,3 +145,27 @@ test('CRM status changes are authorized and restricted to valid stages',()=>{
  assert.ok(worker.includes('["new","contacted","viewing","closed","lost"].includes(status)'));
  assert.ok(worker.includes('Only the listing or shop owner can update this enquiry.'));
 });
+
+test('company workspace separates representative login from official company email',()=>{
+ const company=fs.readFileSync(path.join(__dirname,'..','company.html'),'utf8');
+ assert.ok(company.includes('id="cEmail" type="email"'));
+ assert.ok(company.includes("email:q('cEmail').value.trim()"));
+ assert.ok(worker.includes('Enter a valid official company contact email address.'));
+ assert.ok(!worker.includes('Use the verified email address on your Civellara account as the company contact email.'));
+});
+test('company listing association endpoint exists and backend enforces approved membership',()=>{
+ assert.ok(worker.includes("/api/company/memberships"));
+ assert.ok(hub.includes("/api/company/memberships"));
+ assert.ok(worker.includes("requestedCompanyId?await companyMembership(env,user.uid,requestedCompanyId):null"));
+ assert.ok(worker.includes("company.company_status!=='verified'"));
+ assert.ok(hub.includes("company_id:$(\"listingCompany\")?.value||null"));
+});
+test('company-associated marketplace listings remain private until the company itself is approved',()=>{
+ assert.ok(worker.includes("a.status='verified' AND (a.company_id IS NULL OR c.status='verified')"));
+ assert.ok(worker.includes("row.company_id&&row.company_status!=='verified'"));
+});
+test('company members can update marketplace enquiries in the CRM',()=>{
+ assert.ok(worker.includes('a.company_id,COALESCE(a.title,p.title'));
+ assert.ok(worker.includes('x.company_id&&cids.includes(x.company_id)'));
+ assert.ok(worker.includes('JOIN company_members m ON m.company_id=a.company_id WHERE e.id=? AND m.user_uid=?'));
+});
