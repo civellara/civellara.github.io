@@ -511,5 +511,55 @@ html[data-theme="light"] .login-box select option { background:#fff; color:#1720
         });
         window.__civellaraRegistrationReady = true;
     </script>
+
+<style id="registration-theme-contrast-fix">
+/* Keep the registration page surfaces and every heading/label in one theme. */
+html[data-theme="light"] body,
+html[data-theme="light"] .login-container { background:#f4f7fb!important; color:#172033!important; }
+html[data-theme="light"] .login-box { background:#ffffff!important; color:#172033!important; border-color:#dbe3ee!important; box-shadow:0 14px 40px rgba(15,23,42,.10); }
+html[data-theme="light"] .login-box h2,
+html[data-theme="light"] .login-box label,
+html[data-theme="light"] .login-box label.field-label,
+html[data-theme="light"] .login-box strong,
+html[data-theme="light"] .login-box #accountHolderHeading,
+html[data-theme="light"] .login-box #companyFields strong,
+html[data-theme="light"] .login-box #jobAccountFields strong { color:#172033!important; -webkit-text-fill-color:#172033!important; }
+html[data-theme="light"] .login-box p,
+html[data-theme="light"] .login-box small,
+html[data-theme="light"] #accountHolderDescription,
+html[data-theme="light"] #accountTypeHint { color:#526176!important; }
+html[data-theme="light"] #accountHolderFields,
+html[data-theme="light"] .login-box .consent-row,
+html[data-theme="light"] #companyFields,
+html[data-theme="light"] #jobAccountFields { background:#f8fafc!important; color:#172033!important; border-color:#d7dee8!important; }
+html[data-theme="light"] .login-box input,
+html[data-theme="light"] .login-box select,
+html[data-theme="light"] .login-box textarea { background:#ffffff!important; color:#172033!important; border-color:#cbd5e1!important; }
+html[data-theme="light"] .login-box input::placeholder,
+html[data-theme="light"] .login-box textarea::placeholder { color:#64748b!important; }
+html[data-theme="dark"] body,
+html[data-theme="dark"] .login-container { background:#09090b!important; color:#f8fafc!important; }
+html[data-theme="dark"] .login-box { background:#18181b!important; color:#f8fafc!important; border-color:#3f3f46!important; }
+html[data-theme="dark"] .login-box h2,
+html[data-theme="dark"] .login-box label,
+html[data-theme="dark"] .login-box label.field-label,
+html[data-theme="dark"] .login-box strong,
+html[data-theme="dark"] .login-box #accountHolderHeading,
+html[data-theme="dark"] .login-box #companyFields strong,
+html[data-theme="dark"] .login-box #jobAccountFields strong { color:#f8fafc!important; -webkit-text-fill-color:#f8fafc!important; }
+html[data-theme="dark"] .login-box p,
+html[data-theme="dark"] .login-box small,
+html[data-theme="dark"] #accountHolderDescription,
+html[data-theme="dark"] #accountTypeHint { color:#a1a1aa!important; }
+html[data-theme="dark"] #accountHolderFields,
+html[data-theme="dark"] .login-box .consent-row,
+html[data-theme="dark"] #companyFields,
+html[data-theme="dark"] #jobAccountFields { background:#111827!important; color:#f8fafc!important; border-color:#374151!important; }
+html[data-theme="dark"] .login-box input,
+html[data-theme="dark"] .login-box select,
+html[data-theme="dark"] .login-box textarea { background:#09090b!important; color:#f8fafc!important; border-color:#3f3f46!important; }
+html[data-theme="dark"] .login-box input::placeholder,
+html[data-theme="dark"] .login-box textarea::placeholder { color:#a1a1aa!important; }
+</style>
 <script src="./theme-sync.js"></script><script src="./localization.js"></script><script src="./ai-assistant.js?v=global-ai-20261222"></script></body>
 </html>
