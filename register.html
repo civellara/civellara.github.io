@@ -98,6 +98,60 @@
  else initialisePasswordToggles();
 })();
 </script>
+<style>
+
+/* Registration form: keep every control readable in both appearance modes. */
+.login-box label,
+.login-box strong,
+.login-box small,
+.login-box #accountHolderHeading,
+.login-box #companyFields strong,
+.login-box #jobAccountFields strong { color:var(--text-main); }
+.login-box p,
+.login-box small { color:var(--text-muted); }
+.login-box input,
+.login-box select,
+.login-box textarea {
+  color:var(--text-main);
+  background-color:var(--bg-card);
+  border:1px solid var(--border-color);
+  color-scheme:inherit;
+}
+.login-box input::placeholder,
+.login-box textarea::placeholder {
+  color:var(--text-muted);
+  opacity:1;
+}
+.login-box select option {
+  color:var(--text-main);
+  background:var(--bg-card);
+}
+.login-box input:focus-visible,
+.login-box select:focus-visible,
+.login-box textarea:focus-visible,
+.login-box button:focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
+.login-box button:not(.password-visibility) { color:#fff; }
+.login-box #companyFields,
+.login-box #jobAccountFields { background:var(--bg-card); color:var(--text-main); }
+.login-box #error-msg { color:#e11d48!important; }
+html[data-theme="light"] .login-box label,
+html[data-theme="light"] .login-box strong,
+html[data-theme="light"] .login-box #accountHolderHeading,
+html[data-theme="light"] .login-box #companyFields strong,
+html[data-theme="light"] .login-box #jobAccountFields strong { color:#172033; }
+html[data-theme="light"] .login-box p,
+html[data-theme="light"] .login-box small { color:#64748b; }
+html[data-theme="light"] .login-box input,
+html[data-theme="light"] .login-box select,
+html[data-theme="light"] .login-box textarea { background:#fff; color:#172033; border-color:#cbd5e1; }
+html[data-theme="light"] .login-box input::placeholder,
+html[data-theme="light"] .login-box textarea::placeholder { color:#64748b; opacity:1; }
+html[data-theme="light"] .login-box select option { background:#fff; color:#172033; }
+
+</style>
 </head>
 <body>
     <div class="login-container">
