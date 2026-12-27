@@ -152,8 +152,13 @@
                 await setPersistence(auth, browserLocalPersistence);
                 const credential = await signInWithEmailAndPassword(auth, email, password);
                 if (!credential.user.emailVerified) { await sendEmailVerification(credential.user, { url: window.location.origin + "/verify-email.html", handleCodeInApp: false }); await signOut(auth); throw new Error("Your email is not verified yet. We sent a fresh verification link. Open it, then sign in again."); }
-                const profile = await getDoc(doc(db, "users", credential.user.uid));
-                const profileData = profile.exists() ? profile.data() : {};
+                let profileData = {};
+                try {
+                    const profile = await getDoc(doc(db, "users", credential.user.uid));
+                    profileData = profile.exists() ? profile.data() : {};
+                } catch (profileReadError) {
+                    console.warn("Profile database read timed out; continuing with safe account defaults.", profileReadError?.code || profileReadError?.message || profileReadError);
+                }
                 const browserLang = (navigator.languages && navigator.languages[0] || navigator.language || "en").toLowerCase();
                 const supported = ["en","zh-CN","hi","fr","es","ar","pt","de","sw"];
                 const savedLanguage = (() => { try { return localStorage.getItem("Civellara.language"); } catch (_) { return null; } })();
