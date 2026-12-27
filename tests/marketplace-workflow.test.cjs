@@ -169,3 +169,12 @@ test('company members can update marketplace enquiries in the CRM',()=>{
  assert.ok(worker.includes('x.company_id&&cids.includes(x.company_id)'));
  assert.ok(worker.includes('JOIN company_members m ON m.company_id=a.company_id WHERE e.id=? AND m.user_uid=?'));
 });
+
+test('registration account type rail keeps all account choices visible horizontally on mobile',()=>{
+ const register=fs.readFileSync(path.join(__dirname,'..','register.html'),'utf8');
+ assert.ok(register.includes('#accountTypeRail .account-type-option'));
+ assert.ok(register.includes('width:auto!important'));
+ assert.ok(register.includes('flex:0 0 auto!important'));
+ assert.ok(register.includes('Swipe the account choices left or right'));
+ for(const type of ['individual','company','freelancer','employer']) assert.ok(register.includes('data-account-type="'+type+'"'));
+});
