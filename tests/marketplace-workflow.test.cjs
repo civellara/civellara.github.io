@@ -180,3 +180,15 @@ test('registration account selector keeps readable neighbouring choices visible'
  assert.ok(register.includes("button.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})"));
  for(const type of ['individual','company','freelancer','employer']) assert.ok(register.includes('data-account-type="'+type+'"'));
 });
+
+test('company registration collects organisation details separately from representative login',()=>{
+ const register=fs.readFileSync(path.join(__dirname,'..','register.html'),'utf8');
+ const workspace=fs.readFileSync(path.join(__dirname,'..','company.html'),'utf8');
+ for(const id of ['companyLegalName','companyOfficialEmail','companyRegistrationNumber','companyCategory','companyWebsite','companyPhone','companyAddress','companyDescription'])assert.ok(register.includes('id="'+id+'"'));
+ assert.ok(register.includes('Authorised representative & login'));
+ assert.ok(register.includes('pendingCompanyProfile'));
+ assert.ok(register.includes('officialEmail: document.getElementById(\'companyOfficialEmail\').value.trim().toLowerCase()'));
+ assert.ok(workspace.includes('profile?.pendingCompanyProfile||{}'));
+ assert.ok(workspace.includes("['cName','name','legalName']"));
+ assert.ok(workspace.includes("['cEmail','email','officialEmail']"));
+});
