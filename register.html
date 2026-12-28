@@ -228,10 +228,9 @@ html[data-theme="light"] .login-box select option { background:#fff; color:#1720
                   <button type="button" class="account-type-option active" data-account-type="individual" aria-pressed="true" style="flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--accent);border-radius:999px;padding:11px 17px;background:var(--accent);color:white;font-weight:650">Personal account</button>
                   <button type="button" class="account-type-option" data-account-type="company" aria-pressed="false" style="flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--border-color);border-radius:999px;padding:11px 17px;background:transparent;color:inherit">Company account</button>
                   <button type="button" class="account-type-option" data-account-type="freelancer" aria-pressed="false" style="flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--border-color);border-radius:999px;padding:11px 17px;background:transparent;color:inherit">Freelancer</button>
-                  <button type="button" class="account-type-option" data-account-type="employer" aria-pressed="false" style="flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--border-color);border-radius:999px;padding:11px 17px;background:transparent;color:inherit">Employer</button>
                 </div>
                 <small id="accountTypeHint" style="display:block;text-align:center;color:var(--text-muted);font-size:.76rem;margin:-5px 0 12px">Swipe the account choices left or right to see all account types.</small>
-                <select id="accountType" required aria-label="Selected account type" hidden><option value="individual">Personal account</option><option value="company">Company account</option><option value="freelancer">Freelancer</option><option value="employer">Employer</option></select>
+                <select id="accountType" required aria-label="Selected account type" hidden><option value="individual">Personal account</option><option value="company">Company account</option><option value="freelancer">Freelancer</option></select>
                 <section id="jobAccountFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px"><strong id="jobAccountTitle" style="display:block;margin-bottom:8px">Professional account</strong><p id="jobAccountHint" style="font-size:.84rem;color:var(--text-muted);margin:0">Complete your professional profile after creating your account.</p></section>
                 <section id="companyFields" hidden style="text-align:left;border:1px solid var(--border-color);border-radius:10px;padding:14px;margin:0 0 16px">
                   <strong style="display:block;margin-bottom:8px">Company identity</strong>
@@ -333,7 +332,7 @@ html[data-theme="light"] .login-box select option { background:#fff; color:#1720
         const accountType=document.getElementById('accountType'),companyFields=document.getElementById('companyFields'),jobAccountFields=document.getElementById('jobAccountFields');
         const accountTypeRail=document.getElementById('accountTypeRail');
         function toggleCompanyFields(){
-          const selected=accountType.value,isCompany=selected==='company',jobType=['freelancer','employer'].includes(selected);
+          const selected=accountType.value,isCompany=selected==='company',jobType=selected==='freelancer';
           companyFields.hidden=!isCompany;jobAccountFields.hidden=!jobType;
           ['companyLegalName','companyOfficialEmail','companyCategory','companyPhone','companyAddress','companyDescription'].forEach(id=>{const field=document.getElementById(id);if(field)field.required=isCompany;});
           document.getElementById('accountHolderHeading').textContent=isCompany?'Authorised representative & login':'Your personal details';
@@ -344,8 +343,8 @@ html[data-theme="light"] .login-box select option { background:#fff; color:#1720
           document.getElementById('emailFieldLabel').textContent=isCompany?'Representative’s personal login email':'Login email address';
           const profileLabel=document.querySelector('label[for="profilePhotoUrl"]');
           if(profileLabel)profileLabel.textContent=isCompany?'Representative profile picture URL (optional, HTTPS)':'Profile picture URL (optional, HTTPS)';
-          document.getElementById('jobAccountTitle').textContent=selected==='freelancer'?'Freelancer account':'Employer account';
-          document.getElementById('jobAccountHint').textContent=selected==='freelancer'?'Create your login, then build your professional profile, showcase your skills and apply for opportunities.':'Create your login, then set up your organisation profile, publish vacancies and review applicants after moderation.';
+          document.getElementById('jobAccountTitle').textContent='Freelancer account';
+          document.getElementById('jobAccountHint').textContent='Create your login, then build your professional profile, showcase your skills and apply for opportunities.';
           accountTypeRail.querySelectorAll('[data-account-type]').forEach(button=>{
             const active=button.dataset.accountType===selected;
             button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));
@@ -442,7 +441,6 @@ html[data-theme="light"] .login-box select option { background:#fff; color:#1720
                       status: "profile_incomplete"
                     } } : {}),
                     ...(accountType==="freelancer" ? { jobSeekerProfile: { status: "profile_incomplete", country, preferredLanguage } } : {}),
-                    ...(accountType==="employer" ? { employerProfile: { status: "profile_incomplete", country } } : {}),
                     createdAt: new Date().toISOString()
                 });
 
