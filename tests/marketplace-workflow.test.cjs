@@ -205,7 +205,7 @@ test('company registration collects organisation details separately from represe
 });
 
 test('property moderation persists authorised status changes and records an audit event',()=>{
- const worker=read('worker.js'),page=read('script.js'),admin=read('admin.html');
+ const page=fs.readFileSync(path.join(__dirname,'..','script.js'),'utf8'),admin=fs.readFileSync(path.join(__dirname,'..','admin.html'),'utf8');
  assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS property_moderation_events'));
  assert.ok(worker.includes('UPDATE properties SET status=?,updated_at=? WHERE id=? AND status=?'));
  assert.ok(worker.includes('INSERT INTO property_moderation_events'));
