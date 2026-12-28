@@ -205,13 +205,13 @@ test('company registration collects organisation details separately from represe
 });
 
 test('property moderation persists authorised status changes and records an audit event',()=>{
- const worker=read('worker.js'),page=read('script.js');
+ const worker=read('worker.js'),page=read('script.js'),admin=read('admin.html');
  assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS property_moderation_events'));
  assert.ok(worker.includes('UPDATE properties SET status=?,updated_at=? WHERE id=? AND status=?'));
  assert.ok(worker.includes('INSERT INTO property_moderation_events'));
  assert.ok(worker.includes('notification_sent:notificationSent'));
  assert.ok(worker.includes("p.status = 'published'"));
  assert.ok(page.includes('data-save-property'));
- assert.ok(page.includes('Recent moderation activity'));
+ assert.ok(admin.includes('Recent moderation activity'));
  assert.ok(page.includes("api('/api/admin/properties/'+encodeURIComponent(id)"));
 });
