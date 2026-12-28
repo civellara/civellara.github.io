@@ -43,6 +43,7 @@ test('only verified employers can submit individual jobs and each job starts pen
 test('public jobs include approved individual-employer posts and verified-company posts only',()=>{
  assert.ok(jobsApi.includes("LEFT JOIN job_profiles p ON p.user_uid=j.posted_by_uid WHERE j.status='published' AND ((j.company_id LIKE 'individual:%' AND p.verification_status='verified') OR (j.company_id NOT LIKE 'individual:%' AND c.status='verified'))"));
  assert.ok(jobsApi.includes("job.verification_status!=='verified'"));
+ assert.ok(jobsApi.includes('Verify the employer before approving the job.'));
 });
 test('employers can see only their own jobs and manage their applications',()=>{
  assert.ok(jobsApi.includes("WHERE j.posted_by_uid=? ORDER BY j.created_at DESC LIMIT 100"));
