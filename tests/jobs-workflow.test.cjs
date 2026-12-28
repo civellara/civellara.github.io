@@ -34,7 +34,7 @@ test('employer workspace can be opened directly after login and initializes empl
 test('employer must be an active member of a verified company before profile or job creation',()=>{
  assert.ok(jobsApi.includes("m.company_status!=='verified'"));
  assert.ok(jobsApi.includes("Only an active member of a verified Civellara company can create an employer profile."));
- assert.ok(jobsApi.includes("Only active managers of a verified Civellara company can review applicants."));
+ assert.ok(jobsApi.includes("Only active managers of this verified company can review applicants."));
  assert.ok(jobsApi.includes("Choose a verified company that you actively manage."));
 });
 test('job submissions remain private until administrator approval',()=>{
