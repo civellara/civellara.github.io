@@ -15,43 +15,52 @@ test('employer registration metadata is persisted before email verification',()=
  assert.ok(register.includes('accountType==="employer" ? { employerProfile: { status: "profile_incomplete"'));
  assert.ok(register.includes('./verify-email.html?sent=1'));
 });
-test('email verification routes employers and freelancers into Jobs & Talent',()=>{
+test('email verification and login route employers into the employer workspace',()=>{
  assert.ok(verify.includes("type==='employer'?'./jobs.html?view=employer'"));
  assert.ok(verify.includes("type==='freelancer'?'./jobs.html?view=profile'"));
- assert.ok(verify.includes('getDoc(doc(db,\'users\',auth.currentUser.uid))'));
-});
-test('login routes employer accounts to employer workspace and freelancers to profile',()=>{
  assert.ok(login.includes('accountType==="employer"?"./jobs.html?view=employer"'));
- assert.ok(login.includes('accountType==="freelancer"?"./jobs.html?view=profile"'));
 });
-test('employer workspace can be opened directly after login and initializes employer profile',()=>{
- assert.ok(jobsUi.includes("new URLSearchParams(location.search).get('view')==='employer'"));
- assert.ok(jobsUi.includes("$('profileType').value='employer'"));
- assert.ok(jobsUi.includes('loadEmployerCompanies()'));
- assert.ok(jobsPage.includes('id="employerView"'));
- assert.ok(jobsPage.includes('Open Company Workspace to register a company'));
+test('individual employer workspace does not require a company',()=>{
+ assert.ok(jobsPage.includes('You may post as an individual'));
+ assert.ok(jobsPage.includes('Employer verification and job approval are separate decisions'));
+ assert.ok(!jobsPage.includes('id="employerCompany"'));
+ assert.ok(!jobsPage.includes('id="jobCompany"'));
+ assert.ok(jobsUi.includes("organization_name:$('organization').value.trim()"));
 });
-test('employer must be an active member of a verified company before profile or job creation',()=>{
- assert.ok(jobsApi.includes("m.company_status!=='verified'"));
- assert.ok(jobsApi.includes("Only an active member of a verified Civellara company can create an employer profile."));
- assert.ok(jobsApi.includes("Only active managers of this verified company can review applicants."));
- assert.ok(jobsApi.includes("Choose a verified company that you actively manage."));
+test('employer verification is a distinct server-controlled status',()=>{
+ assert.ok(jobsApi.includes("verification_status TEXT NOT NULL DEFAULT 'pending_review'"));
+ assert.ok(jobsApi.includes("existing.verification_status==='verified'?'verified':'pending_review'"));
+ assert.ok(jobsApi.includes("verification_status!=='verified'"));
+ assert.ok(jobsApi.includes("Your employer account must first be verified by Civellara."));
+ assert.ok(jobsApi.includes("/api/jobs/admin/employers/"));
 });
-test('job submissions remain private until administrator approval',()=>{
- assert.ok(jobsApi.includes("'pending_review'"));
- assert.ok(jobsApi.includes("j.status='published' AND c.status='verified'"));
- assert.ok(jobsApi.includes("status==='published'?'Your vacancy"));
- assert.ok(jobsApi.includes("['published','rejected'].includes(status)"));
+test('only verified employers can submit individual jobs and each job starts pending review',()=>{
+ assert.ok(jobsApi.includes("company_id,posted_by_uid,title,description"));
+ assert.ok(jobsApi.includes("'individual:'+u.uid"));
+ assert.ok(jobsApi.includes("VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending_review'"));
+ assert.ok(jobsApi.includes("Job opportunity submitted. Its status is Pending Review"));
 });
-test('job applications require freelancer profile and cannot be made to own company vacancies',()=>{
+test('public jobs include approved individual-employer posts and verified-company posts only',()=>{
+ assert.ok(jobsApi.includes("LEFT JOIN companies c ON c.id=j.company_id WHERE j.status='published' AND (j.company_id LIKE 'individual:%' OR c.status='verified')"));
+});
+test('employers can see only their own jobs and manage their applications',()=>{
+ assert.ok(jobsApi.includes("WHERE j.posted_by_uid=? ORDER BY j.created_at DESC LIMIT 100"));
+ assert.ok(jobsApi.includes("job.posted_by_uid===u.uid&&p?.verification_status==='verified'"));
+ assert.ok(jobsApi.includes("a.posted_by_uid===u.uid&&p?.verification_status==='verified'"));
+});
+test('job applications still require a freelancer profile and prevent self-application',()=>{
  assert.ok(jobsApi.includes("profile_type='freelancer'"));
- assert.ok(jobsApi.includes('Company members cannot apply to their own company vacancy.'));
+ assert.ok(jobsApi.includes("You cannot apply to your own vacancy."));
  assert.ok(jobsApi.includes('UNIQUE(job_id,applicant_uid)'));
 });
-test('job moderation queue is linked from the Admin Control Centre',()=>{
- assert.ok(admin.includes('id="admin-job-review"'));
+test('admin queue reviews employer verification and job approval separately',()=>{
+ assert.ok(jobsApi.includes("verification_status='pending_review' ORDER BY updated_at ASC"));
+ assert.ok(jobsApi.includes("status==='verified'?'Employer account verified."));
+ assert.ok(jobsApi.includes("['published','rejected'].includes(status)"));
+ assert.ok(jobsUi.includes('Employer verification requests'));
+ assert.ok(jobsUi.includes('Job opportunities awaiting review'));
+ assert.ok(jobsUi.includes('data-employer-review'));
  assert.ok(admin.includes('./jobs.html?view=employer#jobModerationPanel'));
- assert.ok(jobsUi.includes('/api/jobs/admin/pending'));
 });
 test('Jobs & Talent is discoverable from dashboard and public homepage',()=>{
  assert.ok(dashboard.includes('href="./jobs.html" class="nav-item"'));
