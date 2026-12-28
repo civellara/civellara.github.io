@@ -10,15 +10,20 @@ const dashboard=fs.readFileSync(path.join(root,'dashboard.html'),'utf8');
 const home=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const admin=fs.readFileSync(path.join(root,'admin.html'),'utf8');
 
-test('employer registration metadata is persisted before email verification',()=>{
- assert.ok(register.includes('accountType: accountType'));
- assert.ok(register.includes('accountType==="employer" ? { employerProfile: { status: "profile_incomplete"'));
- assert.ok(register.includes('./verify-email.html?sent=1'));
+test('employer onboarding is separate from personal, company and freelancer registration',()=>{
+ assert.ok(!register.includes('value="employer"'));
+ assert.ok(!register.includes('accountType==="employer"'));
+ assert.ok(register.includes('value="personal"'));
+ assert.ok(register.includes('value="company"'));
+ assert.ok(register.includes('value="freelancer"'));
+ assert.ok(jobsPage.includes('You may post as an individual'));
+ assert.ok(jobsPage.includes('Civellara must verify your employer account'));
 });
-test('email verification and login route employers into the employer workspace',()=>{
- assert.ok(verify.includes("type==='employer'?'./jobs.html?view=employer'"));
- assert.ok(verify.includes("type==='freelancer'?'./jobs.html?view=profile'"));
- assert.ok(login.includes('accountType==="employer"?"./jobs.html?view=employer"'));
+test('employer access is available from Jobs & Talent without an employer registration account type',()=>{
+ assert.ok(!verify.includes("type==='employer'?'./jobs.html?view=employer'"));
+ assert.ok(!login.includes('accountType==="employer"?"./jobs.html?view=employer"'));
+ assert.ok(jobsPage.includes('view=employer') || jobsPage.includes('For employers'));
+ assert.ok(dashboard.includes('jobs.html'));
 });
 test('individual employer workspace does not require a company',()=>{
  assert.ok(jobsPage.includes('You may post as an individual'));
