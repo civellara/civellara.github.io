@@ -178,7 +178,8 @@ test('registration account selector keeps readable neighbouring choices visible'
  assert.ok(register.includes('flex:0 0 auto!important'));
  assert.ok(register.includes('style.color=active?\'white\':\'var(--text-main)\''));
  assert.ok(register.includes("button.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})"));
- for(const type of ['individual','company','freelancer','employer']) assert.ok(register.includes('data-account-type="'+type+'"'));
+ for(const type of ['individual','company','freelancer']) assert.ok(register.includes('data-account-type="'+type+'"'));
+ assert.ok(!register.includes('data-account-type="employer"'));
 });
 
 test('company registration collects organisation details separately from representative login',()=>{
