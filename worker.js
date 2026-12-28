@@ -1147,23 +1147,37 @@ async function retrieveLibrary(env,question){
    }
    if(url.pathname==="/api/admin/overview"&&request.method==="GET"){
     const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(!await isAdmin(user,env))return json({error:"Administrator access required."},403,headers);
-    const [properties,sellers,leadCount,counts]=await Promise.all([
-     env.DB.prepare("SELECT id,title,seller_name,seller_email,city,country,price,currency,purpose,status,created_at FROM properties ORDER BY created_at DESC LIMIT 100").all(),
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS property_moderation_events (id TEXT PRIMARY KEY,property_id TEXT NOT NULL,property_title TEXT NOT NULL,actor_uid TEXT NOT NULL,previous_status TEXT NOT NULL,new_status TEXT NOT NULL,created_at TEXT NOT NULL)").run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_property_moderation_events_created ON property_moderation_events(created_at DESC)").run();
+    const [properties,sellers,leadCount,counts,moderationEvents]=await Promise.all([
+     env.DB.prepare("SELECT id,title,seller_name,seller_email,city,country,price,currency,purpose,status,created_at,updated_at FROM properties ORDER BY created_at DESC LIMIT 100").all(),
      env.DB.prepare("SELECT seller_uid,seller_name,MAX(seller_email) AS seller_email,COUNT(*) AS listing_count FROM properties GROUP BY seller_uid ORDER BY MAX(created_at) DESC LIMIT 100").all(),
      env.DB.prepare("SELECT COUNT(*) AS total FROM leads").first(),
-     env.DB.prepare("SELECT status,COUNT(*) AS total FROM properties GROUP BY status").all()
+     env.DB.prepare("SELECT status,COUNT(*) AS total FROM properties GROUP BY status").all(),
+     env.DB.prepare("SELECT id,property_id,property_title,actor_uid,previous_status,new_status,created_at FROM property_moderation_events ORDER BY created_at DESC LIMIT 10").all()
     ]);
-    return json({properties:properties.results||[],sellers:sellers.results||[],lead_count:leadCount?.total||0,property_counts:counts.results||[]},200,headers);
+    return json({properties:properties.results||[],sellers:sellers.results||[],lead_count:leadCount?.total||0,property_counts:counts.results||[],moderation_events:moderationEvents.results||[]},200,headers);
    }
    if(url.pathname.startsWith("/api/admin/properties/")&&request.method==="PATCH"){
     const user=await currentUser(request,env);if(!user)return json({error:"Please sign in."},401,headers);if(!await isAdmin(user,env))return json({error:"Administrator access required."},403,headers);
-    const id=url.pathname.split("/").pop(),b=await request.json(),status=clean(b.status,20).toLowerCase();if(!["published","paused","removed"].includes(status))return json({error:"Invalid listing status."},400,headers);
-    const property=await env.DB.prepare("SELECT seller_uid,title FROM properties WHERE id=?").bind(id).first();if(!property)return json({error:"Listing not found."},404,headers);
-    await env.DB.prepare("UPDATE properties SET status=?,updated_at=? WHERE id=?").bind(status,new Date().toISOString(),id).run();
-    await notify(env,property.seller_uid,"listing_status","Listing status changed",property.title+" is now "+status+".","./ai-tools.html#seller-panel");return json({success:true,status},200,headers);
+    const id=decodeURIComponent(url.pathname.split("/").pop()||""),b=await request.json().catch(()=>({})),status=clean(b.status,20).toLowerCase();
+    if(!id)return json({error:"A property ID is required."},400,headers);
+    if(!["published","paused","removed"].includes(status))return json({error:"Invalid listing status."},400,headers);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS property_moderation_events (id TEXT PRIMARY KEY,property_id TEXT NOT NULL,property_title TEXT NOT NULL,actor_uid TEXT NOT NULL,previous_status TEXT NOT NULL,new_status TEXT NOT NULL,created_at TEXT NOT NULL)").run();
+    const property=await env.DB.prepare("SELECT seller_uid,title,status FROM properties WHERE id=?").bind(id).first();if(!property)return json({error:"Listing not found."},404,headers);
+    const previousStatus=String(property.status||"").toLowerCase();
+    if(previousStatus===status)return json({success:true,status,previous_status:previousStatus,unchanged:true,message:"This listing already has that status."},200,headers);
+    if(["sold","deleted"].includes(previousStatus))return json({error:"This listing has already completed its seller lifecycle and cannot be changed through moderation."},409,headers);
+    const now=new Date().toISOString();
+    const update=await env.DB.prepare("UPDATE properties SET status=?,updated_at=? WHERE id=? AND status=?").bind(status,now,id,property.status).run();
+    if(!(update.meta?.changes>0))return json({error:"The listing changed while you were reviewing it. Refresh and try again."},409,headers);
+    await env.DB.prepare("INSERT INTO property_moderation_events (id,property_id,property_title,actor_uid,previous_status,new_status,created_at) VALUES (?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,property.title,user.uid,previousStatus,status,now).run();
+    let notificationSent=true;
+    try{await notify(env,property.seller_uid,"listing_status","Listing status changed",property.title+" is now "+status+".","./ai-tools.html#seller-panel");}
+    catch(error){notificationSent=false;console.error("Property moderation notification failed",error);}
+    return json({success:true,status,previous_status:previousStatus,updated_at:now,notification_sent:notificationSent},200,headers);
    }
-
-  if(url.pathname.startsWith("/api/support")&&(request.method==="GET"||request.method==="POST"||request.method==="PATCH")){
+   thod==="PATCH")){
     const user=await currentUser(request,env);if(!user)return json({error:"Please sign in to contact support."},401,headers);
     const admin=await isAdmin(user,env);const now=new Date().toISOString();
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_threads (id TEXT PRIMARY KEY,user_uid TEXT NOT NULL,user_email TEXT NOT NULL,user_name TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,last_message TEXT NOT NULL DEFAULT '')").run();
