@@ -20,6 +20,8 @@
       .payment-history{margin-top:20px;min-width:0}.payment-table-scroll{width:100%;overflow-x:auto}.payment-history table{width:100%;border-collapse:collapse;min-width:680px}.payment-history th,.payment-history td{text-align:left;padding:11px 9px;border-bottom:1px solid rgba(255,255,255,.1);font-size:.84rem;vertical-align:top}.payment-history th{color:#a1a1aa;font-size:.76rem}.payment-history small{display:block;color:#a1a1aa;margin-top:4px;overflow-wrap:anywhere}.payment-history td{overflow-wrap:anywhere}@media(max-width:700px){.payment-table-scroll{overflow:visible}.payment-history table{min-width:0;display:block}.payment-history thead{display:none}.payment-history tbody{display:grid;gap:10px}.payment-history tr{display:block;padding:8px 11px;border:1px solid #333;border-radius:10px;background:rgba(9,13,20,.62)}.payment-history td{display:grid;grid-template-columns:35% minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}.payment-history td:last-child{border-bottom:0}.payment-history td:nth-child(1)::before{content:'Date';color:#a1a1aa;font-size:.72rem}.payment-history td:nth-child(2)::before{content:'Property / type';color:#a1a1aa;font-size:.72rem}.payment-history td:nth-child(3)::before{content:'Your role';color:#a1a1aa;font-size:.72rem}.payment-history td:nth-child(4)::before{content:'Amount';color:#a1a1aa;font-size:.72rem}.payment-history td:nth-child(5)::before{content:'Status';color:#a1a1aa;font-size:.72rem}.payment-history td:nth-child(6)::before{content:'Reference';color:#a1a1aa;font-size:.72rem}.payment-history td[colspan]{display:block;text-align:center}.payment-history td[colspan]::before{content:none}}
     
 .dashboard-notification-section{margin-top:20px;min-width:0}.dashboard-notice{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:13px 10px;border-top:1px solid rgba(255,255,255,.1)}.dashboard-notice.unread{background:rgba(16,185,129,.07);border-radius:8px}.dashboard-notice p{margin:6px 0;color:#d4d4d8;font-size:.9rem;overflow-wrap:anywhere}.dashboard-notice small{color:#a1a1aa}.dashboard-notice a{color:#6ee7b7;white-space:nowrap;text-decoration:none}.dashboard-notice-empty{color:#a1a1aa;padding:12px 4px;font-size:.9rem}
+
+      .payment-history{margin-top:16px;min-width:0;padding:0!important;overflow:hidden}.payment-history summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;font-weight:700}.payment-history summary::-webkit-details-marker{display:none}.payment-history summary:after{content:"+";font-size:1.35rem;line-height:1;color:var(--text-muted)}.payment-history[open] summary:after{content:"−"}.payment-history .payment-summary-copy{display:flex;flex-direction:column;gap:4px}.payment-history .payment-summary-copy small{font-size:.8rem;font-weight:400;color:var(--text-muted)}.payment-history .payment-history-content{padding:0 18px 16px}@media(max-width:700px){.payment-history .payment-history-content{padding:0 12px 12px}}
 </style>
 
 </head>
@@ -123,11 +125,13 @@
                         <div class="stat-trend">Create or manage your company profile, team access and company information.</div>
                     </a>
                 </div>
-                <section class="table-container payment-history" id="owner-payment-section">
-                    <h2>My payment activity</h2>
-                    <p class="text-muted">Payments you have made or received for property listings and Civellara Shops orders. Test transactions are not real funds.</p>
-                    <div class="payment-table-scroll"><table><thead><tr><th>Date</th><th>Property / type</th><th>Your role</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody id="owner-payments"><tr><td colspan="6">Loading payment records…</td></tr></tbody></table></div>
-                </section>
+                <details class="table-container payment-history" id="owner-payment-section">
+                    <summary><span class="payment-summary-copy">My payment history<small>Open only when you want to review payments and transactions.</small></span></summary>
+                    <div class="payment-history-content">
+                        <p class="text-muted">Payments you have made or received for property listings and Civellara Shops orders. Test transactions are not real funds.</p>
+                        <div class="payment-table-scroll"><table><thead><tr><th>Date</th><th>Property / type</th><th>Your role</th><th>Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody id="owner-payments"><tr><td colspan="6">Open payment history to load records.</td></tr></tbody></table></div>
+                    </div>
+                </details>
                 <section class="table-container dashboard-notification-section" id="dashboard-notification-section">
                     <h2>Recent notifications</h2>
                     <p class="text-muted">Payment confirmations and important account updates appear here.</p>
