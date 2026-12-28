@@ -23,6 +23,8 @@ test('email verification and login route employers into the employer workspace',
 test('individual employer workspace does not require a company',()=>{
  assert.ok(jobsPage.includes('You may post as an individual'));
  assert.ok(jobsPage.includes('Employer verification and job approval are separate decisions'));
+ assert.ok(jobsPage.includes('id="employerJobStatus"'));
+ assert.ok(jobsUi.includes("showEmployerStatus('not_submitted')"));
  assert.ok(!jobsPage.includes('id="employerCompany"'));
  assert.ok(!jobsPage.includes('id="jobCompany"'));
  assert.ok(jobsUi.includes("organization_name:$('organization').value.trim()"));
