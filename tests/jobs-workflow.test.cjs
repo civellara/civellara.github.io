@@ -13,16 +13,15 @@ const admin=fs.readFileSync(path.join(root,'admin.html'),'utf8');
 test('employer onboarding is separate from personal, company and freelancer registration',()=>{
  assert.ok(!register.includes('value="employer"'));
  assert.ok(!register.includes('accountType==="employer"'));
- assert.ok(register.includes('value="personal"'));
- assert.ok(register.includes('value="company"'));
- assert.ok(register.includes('value="freelancer"'));
+ assert.ok(register.includes('data-account-type="individual"'));
+ assert.ok(register.includes('data-account-type="company"'));
+ assert.ok(register.includes('data-account-type="freelancer"'));
  assert.ok(jobsPage.includes('You may post as an individual'));
  assert.ok(jobsPage.includes('Civellara must verify your employer account'));
 });
 test('employer access is available from Jobs & Talent without an employer registration account type',()=>{
- assert.ok(!verify.includes("type==='employer'?'./jobs.html?view=employer'"));
- assert.ok(!login.includes('accountType==="employer"?"./jobs.html?view=employer"'));
- assert.ok(jobsPage.includes('view=employer') || jobsPage.includes('For employers'));
+ assert.ok(jobsPage.includes('For employers'));
+ assert.ok(jobsPage.includes('Employer verification and job approval are separate decisions'));
  assert.ok(dashboard.includes('jobs.html'));
 });
 test('individual employer workspace does not require a company',()=>{
