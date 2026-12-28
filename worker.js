@@ -1177,7 +1177,7 @@ async function retrieveLibrary(env,question){
     catch(error){notificationSent=false;console.error("Property moderation notification failed",error);}
     return json({success:true,status,previous_status:previousStatus,updated_at:now,notification_sent:notificationSent},200,headers);
    }
-   thod==="PATCH")){
+  if(url.pathname.startsWith("/api/support")&&(request.method==="GET"||request.method==="POST"||request.method==="PATCH")){
     const user=await currentUser(request,env);if(!user)return json({error:"Please sign in to contact support."},401,headers);
     const admin=await isAdmin(user,env);const now=new Date().toISOString();
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS support_threads (id TEXT PRIMARY KEY,user_uid TEXT NOT NULL,user_email TEXT NOT NULL,user_name TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open',created_at TEXT NOT NULL,updated_at TEXT NOT NULL,last_message TEXT NOT NULL DEFAULT '')").run();
