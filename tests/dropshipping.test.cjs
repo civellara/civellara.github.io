@@ -13,8 +13,10 @@ const adminScript = read("admin-shops.js");
 
 test("dropshipping schema is added without replacing existing shop product records", () => {
   assert.match(worker, /PRAGMA table_info\(shop_products\)/);
+  assert.match(worker, /const columns=\[\["fulfillment_model","TEXT NOT NULL DEFAULT 'seller_stock'"/);
+  assert.match(worker, /ALTER TABLE shop_products ADD COLUMN "\+name/);
   for (const column of ["fulfillment_model", "supplier_name", "supplier_product_url", "supplier_country", "supplier_lead_days", "supplier_notes"]) {
-    assert.match(worker, new RegExp('ALTER TABLE shop_products ADD COLUMN \\"?'+column));
+    assert.ok(worker.includes('"'+column+'"'), "migration includes "+column);
   }
   assert.match(worker, /DEFAULT 'seller_stock'/);
 });
