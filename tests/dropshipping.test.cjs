@@ -11,6 +11,20 @@ const managerScript = read("shop-dashboard.js");
 const marketplace = read("shop-marketplace.html");
 const adminScript = read("admin-shops.js");
 
+test("dropshipping and existing shop JavaScript modules parse cleanly", () => {
+  const { spawnSync } = require("node:child_process");
+  const check = (source, label) => {
+    const result = spawnSync(process.execPath, ["--input-type=module", "--check"], { input: source, encoding: "utf8" });
+    assert.equal(result.status, 0, label + ": " + result.stderr);
+  };
+  for (const file of ["shops-worker.js", "shop-dashboard.js", "admin-shops.js"]) check(read(file), file);
+  for (const [file, html] of [["shops.html", shopsPage], ["shop-marketplace.html", marketplace]]) {
+    const blocks = [...html.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+    assert.ok(blocks.length, file + " should contain a module script");
+    blocks.forEach((match, index) => check(match[1], file + " inline module " + index));
+  }
+});
+
 test("dropshipping schema is added without replacing existing shop product records", () => {
   assert.match(worker, /PRAGMA table_info\(shop_products\)/);
   assert.match(worker, /const columns=\[\["fulfillment_model","TEXT NOT NULL DEFAULT 'seller_stock'"/);
