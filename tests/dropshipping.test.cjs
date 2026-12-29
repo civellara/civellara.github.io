@@ -19,7 +19,7 @@ test("dropshipping and existing shop JavaScript modules parse cleanly", () => {
   };
   for (const file of ["shops-worker.js", "shop-dashboard.js", "admin-shops.js"]) check(read(file), file);
   for (const [file, html] of [["shops.html", shopsPage], ["shop-marketplace.html", marketplace]]) {
-    const blocks = [...html.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+    const blocks = [...html.matchAll(new RegExp('<script type="module">([\\s\\S]*?)<\\/script>', "g"))];
     assert.ok(blocks.length, file + " should contain a module script");
     blocks.forEach((match, index) => check(match[1], file + " inline module " + index));
   }
