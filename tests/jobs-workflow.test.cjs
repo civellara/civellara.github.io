@@ -17,7 +17,7 @@ test('employer onboarding is separate from personal, company and freelancer regi
  assert.ok(register.includes('data-account-type="company"'));
  assert.ok(register.includes('data-account-type="freelancer"'));
  assert.ok(jobsPage.includes('You may apply as an individual'));
- assert.ok(jobsPage.includes('Civellara must verify your employer account'));
+ assert.ok(jobsPage.includes('Civellara will use your contact details to verify your employer profile'));
 });
 test('employer access is available from Jobs & Talent without an employer registration account type',()=>{
  assert.ok(jobsPage.includes('For employers'));
