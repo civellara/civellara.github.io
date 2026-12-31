@@ -88,3 +88,10 @@ test('employer and job drafts survive sign-in and are restored before submission
  assert.ok(jobsUi.includes("civellara_job_submission_draft"));
  assert.ok(jobsUi.includes("localStorage.removeItem('civellara_job_submission_draft')"));
 });
+
+test('signed-in employer actions wait for Firebase to resolve the persisted session',()=>{
+ assert.ok(jobsUi.includes('const authReady=new Promise(resolve=>{resolveAuthReady=resolve})'));
+ assert.ok(jobsUi.includes('async function publishJob(){try{await authReady;if(!user)'));
+ assert.ok(jobsUi.includes('async function saveProfile(){try{await authReady;const type='));
+ assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;resolveAuthReady();'));
+});
