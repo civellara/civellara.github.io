@@ -95,3 +95,16 @@ test('signed-in employer actions wait for Firebase to resolve the persisted sess
  assert.ok(jobsUi.includes('async function saveProfile(){try{await authReady;const type='));
  assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;resolveAuthReady();'));
 });
+
+test('guest employers can request verification and submit jobs without signing in',()=>{
+ assert.ok(jobsApi.includes("CREATE TABLE IF NOT EXISTS guest_employers"));
+ assert.ok(jobsApi.includes("url.pathname==='/api/jobs/guest-employers'"));
+ assert.ok(jobsApi.includes("url.pathname==='/api/jobs/guest-opportunities'"));
+ assert.ok(jobsApi.includes("guest_employers WHERE id=?"));
+ assert.ok(jobsApi.includes("j.company_id LIKE 'guest:%' AND g.verification_status='verified'"));
+ assert.ok(jobsApi.includes("data-guest-employer-review")===false || jobsUi.includes('data-guest-employer-review'));
+ assert.ok(jobsUi.includes("civellara_guest_employer_profile"));
+ assert.ok(jobsUi.includes("No sign-in is required"));
+ assert.ok(jobsPage.includes('id="employerEmail"'));
+ assert.ok(jobsPage.includes('id="employerPhone"'));
+});
