@@ -80,3 +80,11 @@ test('deployed Jobs API source is maintained in the repository and authenticates
  assert.ok(jobsApi.includes("c.email_verified!==true"));
  assert.ok(jobsApi.includes("if(!await isAdmin(u,DB))return json({error:'Administrator access required.'},403,headers)"));
 });
+
+test('employer and job drafts survive sign-in and are restored before submission',()=>{
+ assert.ok(jobsUi.includes("civellara_professional_profile_draft"));
+ assert.ok(jobsUi.includes("Your saved employer details have been restored"));
+ assert.ok(jobsUi.includes('function restoreJobDraft()'));
+ assert.ok(jobsUi.includes("civellara_job_submission_draft"));
+ assert.ok(jobsUi.includes("localStorage.removeItem('civellara_job_submission_draft')"));
+});
