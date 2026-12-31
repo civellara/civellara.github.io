@@ -14,7 +14,6 @@ async function loadOwnerPayments(){const host=$("#owner-payments");if(!host)retu
 let dashboardNotificationTimer;async function loadDashboardNotifications(){const host=$("#dashboard-notifications");if(!host)return;try{const d=await api("/api/notifications");const items=d.notifications||[];host.innerHTML=items.length?items.map(n=>'<article class="dashboard-notice '+(n.read_at?'':'unread')+'"><div><strong>'+esc(n.title)+'</strong><p>'+esc(n.message)+'</p><small>'+esc(new Date(n.created_at).toLocaleString())+'</small></div>'+(n.link?'<a href="'+esc(n.link)+'">Open</a>':'')+'</article>').join(''):'<p class="dashboard-notice-empty">No notifications yet. Payment confirmations and account updates will appear here.</p>';}catch(e){host.innerHTML='<p class="dashboard-notice-empty">'+esc(e.message)+'</p>';}if(!dashboardNotificationTimer)dashboardNotificationTimer=setInterval(()=>{if(!document.hidden)loadDashboardNotifications();},30000);}
 
 
-async 
 const JOBS_API="https://civellara-jobs-api.miaj66355.workers.dev";
 async function adminJobsRequest(path,options={}){const t=await token(),r=await fetch(JOBS_API+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+t,...(options.headers||{})}}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Jobs moderation request failed ("+r.status+").");return d;}
 function adminJobsText(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -136,4 +135,3 @@ $('#owner-payment-section')?.addEventListener('toggle',function(){if(this.open&&
    await loadAdmin();
   }catch(err){if(feedback)feedback.textContent='Not saved: '+err.message;button.disabled=false;}
  });
-});
