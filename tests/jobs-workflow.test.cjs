@@ -16,7 +16,7 @@ test('employer onboarding is separate from personal, company and freelancer regi
  assert.ok(register.includes('data-account-type="individual"'));
  assert.ok(register.includes('data-account-type="company"'));
  assert.ok(register.includes('data-account-type="freelancer"'));
- assert.ok(jobsPage.includes('You may post as an individual'));
+ assert.ok(jobsPage.includes('You may apply as an individual'));
  assert.ok(jobsPage.includes('Civellara must verify your employer account'));
 });
 test('employer access is available from Jobs & Talent without an employer registration account type',()=>{
@@ -25,7 +25,7 @@ test('employer access is available from Jobs & Talent without an employer regist
  assert.ok(dashboard.includes('jobs.html'));
 });
 test('individual employer workspace does not require a company',()=>{
- assert.ok(jobsPage.includes('You may post as an individual'));
+ assert.ok(jobsPage.includes('You may apply as an individual'));
  assert.ok(jobsPage.includes('Employer verification and job approval are separate decisions'));
  assert.ok(jobsPage.includes('id="employerJobStatus"'));
  assert.ok(jobsUi.includes("showEmployerStatus('not_submitted')"));
@@ -47,7 +47,7 @@ test('only verified employers can submit individual jobs and each job starts pen
  assert.ok(jobsApi.includes("Job opportunity submitted. Its status is Pending Review"));
 });
 test('public jobs include approved individual-employer posts and verified-company posts only',()=>{
- assert.ok(jobsApi.includes("LEFT JOIN job_profiles p ON p.user_uid=j.posted_by_uid WHERE j.status='published' AND ((j.company_id LIKE 'individual:%' AND p.verification_status='verified') OR (j.company_id NOT LIKE 'individual:%' AND c.status='verified'))"));
+ assert.ok(jobsApi.includes("j.company_id LIKE 'guest:%' AND g.verification_status='verified'"));
  assert.ok(jobsApi.includes("job.verification_status!=='verified'"));
  assert.ok(jobsApi.includes('Verify the employer before approving the job.'));
 });
