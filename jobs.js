@@ -27,13 +27,11 @@ async function apply(id,button){
   await authReady;
   user=auth.currentUser||user;
   if(!user){show('You need to sign in before applying.');return}
-  if(!profile){show('Loading your professional profile…');await loadProfile()}
-  if(!profile){show('Your account is signed in, but your professional profile could not be loaded. Open My professional profile, save it, then try Apply again.');return}
-  if(profile.profile_type!=='freelancer'){show('Your current profile is set to Employer. Switch Profile purpose to Freelancer / job seeker and save your profile before applying.');return}
+  // Any signed-in Civellara account may apply; no freelancer profile is required.
   let form=card.querySelector('[data-application-form]');
   if(form){form.classList.remove('hidden');form.querySelector('textarea')?.focus();return}
   feedback.remove();form=document.createElement('form');form.dataset.applicationForm='1';form.className='application';
-  form.innerHTML='<label class="field"><strong>Cover letter</strong><textarea name="cover_letter" minlength="40" maxlength="5000" required placeholder="Tell the employer why you are a good fit (at least 40 characters)."></textarea></label><p class="small muted">Your saved professional profile will be shared with the employer as part of this application.</p><div class="job-actions"><button class="btn primary" type="submit">Send application</button><button class="btn" type="button" data-cancel-application>Cancel</button></div><p class="notice hidden" data-application-status role="status"></p>';
+  form.innerHTML='<label class="field"><strong>Cover letter</strong><textarea name="cover_letter" minlength="40" maxlength="5000" required placeholder="Tell the employer why you are a good fit (at least 40 characters)."></textarea></label><p class="small muted">Your Civellara account identifies your application. You do not need a freelancer profile.</p><div class="job-actions"><button class="btn primary" type="submit">Send application</button><button class="btn" type="button" data-cancel-application>Cancel</button></div><p class="notice hidden" data-application-status role="status"></p>';
   card.querySelector('.job-actions').after(form);form.querySelector('textarea').focus();
   form.querySelector('[data-cancel-application]').addEventListener('click',()=>form.remove());
   form.addEventListener('submit',async ev=>{
