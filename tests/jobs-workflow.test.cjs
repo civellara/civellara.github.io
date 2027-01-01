@@ -56,10 +56,12 @@ test('employers can see only their own jobs and manage their applications',()=>{
  assert.ok(jobsApi.includes("job.posted_by_uid===u.uid&&p?.verification_status==='verified'"));
  assert.ok(jobsApi.includes("a.posted_by_uid===u.uid&&p?.verification_status==='verified'"));
 });
-test('job applications still require a freelancer profile and prevent self-application',()=>{
- assert.ok(jobsApi.includes("profile_type='freelancer'"));
+test('any signed-in account can apply without a freelancer profile and self or duplicate applications are blocked',()=>{
+ assert.ok(!jobsApi.includes("profile_type='freelancer'"));
+ assert.ok(!jobsApi.includes("Create and save your freelancer / job-seeker profile before applying."));
  assert.ok(jobsApi.includes("You cannot apply to your own vacancy."));
  assert.ok(jobsApi.includes('UNIQUE(job_id,applicant_uid)'));
+ assert.ok(jobsApi.includes('LEFT JOIN job_profiles p ON p.user_uid=a.applicant_uid'));
 });
 test('admin queue reviews employer verification and job approval separately',()=>{
  assert.ok(jobsApi.includes("verification_status='pending_review' ORDER BY updated_at ASC"));
