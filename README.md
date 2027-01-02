@@ -2,8 +2,8 @@
 
 Civellara is a global marketplace connecting people with property, websites, companies and business opportunities, supported by AI-assisted discovery and trust-focused workflows.
 
-- **Live application:** https://etidoz1.github.io/Agentcopilot-html/
-- **Repository:** https://github.com/etidoz1/Agentcopilot-html
+- **Live application:** https://civellara.github.io/
+- **Repository:** https://github.com/civellara/civellara.github.io
 
 ## Project overview
 
