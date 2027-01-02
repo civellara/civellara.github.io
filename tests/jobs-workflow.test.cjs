@@ -93,7 +93,9 @@ test('employer and job drafts survive sign-in and are restored before submission
 
 test('signed-in employer actions wait for Firebase to resolve the persisted session',()=>{
  assert.ok(jobsUi.includes('const authReady=new Promise(resolve=>{resolveAuthReady=resolve})'));
- assert.ok(jobsUi.includes('firebasejs/13.5.1/firebase-auth.js'));
+ assert.ok(jobsUi.includes('firebasejs/13.2.0/firebase-auth.js'));
+ assert.ok(!jobsPage.includes('id="jobsSignInLink"'));
+ assert.ok(!jobsUi.includes("signLink.textContent='Sign in'"));
  assert.ok(jobsUi.includes('await auth.authStateReady()'));
  assert.ok(!jobsUi.includes('getIdToken(true)'));
  assert.ok(jobsUi.includes('async function publishJob(){try{await authReady;if(!user)'));
