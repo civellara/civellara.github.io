@@ -46,8 +46,8 @@ test('only verified employers can submit individual jobs and each job starts pen
  assert.ok(jobsApi.includes("VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending_review'"));
  assert.ok(jobsApi.includes("Job opportunity submitted. Its status is Pending Review"));
 });
-test('public jobs include approved individual-employer posts and verified-company posts only',()=>{
- assert.ok(!jobsApi.includes("j.company_id LIKE 'guest:%' AND g.verification_status='verified'"));
+test('public jobs include approved individual-employer posts, verified legacy guest posts and verified-company posts',()=>{
+ assert.ok(jobsApi.includes("j.company_id LIKE 'guest:%' AND g.verification_status='verified'"));
  assert.ok(jobsApi.includes("job.verification_status!=='verified'"));
  assert.ok(jobsApi.includes('Verify the employer before approving the job.'));
 });
@@ -94,13 +94,16 @@ test('employer and job drafts survive sign-in and are restored before submission
 test('signed-in employer actions wait for Firebase to resolve the persisted session',()=>{
  assert.ok(jobsUi.includes('const authReady=new Promise(resolve=>{resolveAuthReady=resolve})'));
  assert.ok(jobsUi.includes('firebasejs/13.5.1/firebase-auth.js'));
- assert.ok(!jobsPage.includes('id="jobsSignInLink"'));
- assert.ok(!jobsUi.includes("signLink.textContent='Sign in'"));
+ assert.ok(jobsPage.includes('id="jobsLoginLink"'));
+ assert.ok(jobsPage.includes('id="jobsSignedInLabel"'));
+ assert.ok(jobsPage.includes('id="jobsSignOut"'));
+ assert.ok(jobsUi.includes('function updateJobsAuthControl(u)'));
+ assert.ok(jobsUi.includes('updateJobsAuthControl(u);'));
  assert.ok(jobsUi.includes('await auth.authStateReady()'));
  assert.ok(!jobsUi.includes('getIdToken(true)'));
  assert.ok(jobsUi.includes('async function publishJob(){try{await authReady;if(!user)'));
  assert.ok(jobsUi.includes('async function saveProfile(){try{await authReady;if(!user)'));
- assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;finishAuthReady();'));
+ assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;updateJobsAuthControl(u);finishAuthReady();'));
  assert.ok(jobsUi.includes('const activeUser=auth.currentUser||user'));
  assert.ok(jobsUi.includes('await activeUser.getIdToken()'));
  assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;finishAuthReady();'));
@@ -112,8 +115,8 @@ test('job posts and applications are isolated to signed-in account identities',(
  assert.ok(jobsApi.includes("Sign in before applying so your application is linked to your own account."));
  assert.ok(jobsApi.includes("WHERE j.posted_by_uid=? ORDER BY j.created_at DESC LIMIT 100"));
  assert.ok(jobsApi.includes("WHERE a.applicant_uid=? ORDER BY a.created_at DESC LIMIT 100"));
- assert.ok(!jobsApi.includes("j.company_id LIKE 'guest:%' AND g.verification_status='verified'"));
- assert.ok(jobsUi.includes("Please sign in with the account that should own this application."));
+ assert.ok(jobsApi.includes("j.company_id LIKE 'guest:%' AND g.verification_status='verified'"));
+ assert.ok(jobsUi.includes("Civellara cannot find an active account session in this browser."));
  assert.ok(jobsUi.includes("civellara_job_submission_draft_'+user.uid"));
  assert.ok(!jobsUi.includes("civellara_apply_test_guest_id"));
 });
