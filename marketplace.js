@@ -20,7 +20,7 @@ async function trackProperty(propertyId,event){try{const headers={"Content-Type"
 
 $("buyer-tab").onclick=()=>{$("buyer-tab").classList.add("active");$("seller-tab").classList.remove("active");$("buyer-panel").hidden=false;$("seller-panel").hidden=true;};
 $("seller-tab").onclick=()=>{$("seller-tab").classList.add("active");$("buyer-tab").classList.remove("active");$("seller-panel").hidden=false;$("buyer-panel").hidden=true;};
-onAuthStateChanged(auth,u=>{if(u){$("seller-name").value=u.displayName||"";loadSellerListings();}});
+onAuthStateChanged(auth,u=>{const host=$("seller-listings");if(u){$("seller-name").value=u.displayName||"";loadSellerListings();}else if(host){host.innerHTML='<div class="empty">Sign in to view your property listings. Your public property search remains available without signing in.</div>';}});
 function render(rows,external=[]){
  const host=$("property-results");$("result-count").textContent=(rows.length+external.length)+" found ("+rows.length+" Civellara, "+external.length+" external)";
  if(!rows.length&&!external.length){host.innerHTML='<div class="empty">No matching listings were found in the sources searched. Try another location, budget or search description.</div>';return;}
@@ -71,7 +71,7 @@ async function loadSellerListings(){
  const host=$("seller-listings");if(!host||!auth.currentUser)return;
  host.innerHTML='<div class="empty">Loading your listings…</div>';
  try{
-  const r=await fetch(API+"/api/my/properties",{headers:{Authorization:"Bearer "+await getToken()}}),d=await r.json();
+  const r=await fetch(API+"/api/my/properties",{headers:{Authorization:"Bearer "+await getToken()},signal:AbortSignal.timeout(15000)}),d=await r.json();
   if(!r.ok)throw new Error(d.error||"Could not load your listings.");
   const rows=d.properties||[];
   host.innerHTML=rows.length?rows.map(p=>{
