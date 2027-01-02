@@ -106,7 +106,7 @@ test('signed-in employer actions wait for Firebase to resolve the persisted sess
  assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;updateJobsAuthControl(u);finishAuthReady();'));
  assert.ok(jobsUi.includes('const activeUser=auth.currentUser||user'));
  assert.ok(jobsUi.includes('await activeUser.getIdToken()'));
- assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;finishAuthReady();'));
+ assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;updateJobsAuthControl(u);finishAuthReady();'));
  assert.ok(jobsUi.includes("Civellara could not read your saved sign-in session:"));
 });
 
