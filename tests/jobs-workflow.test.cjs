@@ -93,11 +93,14 @@ test('employer and job drafts survive sign-in and are restored before submission
 
 test('signed-in employer actions wait for Firebase to resolve the persisted session',()=>{
  assert.ok(jobsUi.includes('const authReady=new Promise(resolve=>{resolveAuthReady=resolve})'));
+ assert.ok(jobsUi.includes('firebasejs/13.5.1/firebase-auth.js'));
+ assert.ok(jobsUi.includes('await auth.authStateReady()'));
+ assert.ok(!jobsUi.includes('getIdToken(true)'));
  assert.ok(jobsUi.includes('async function publishJob(){try{await authReady;if(!user)'));
  assert.ok(jobsUi.includes('async function saveProfile(){try{await authReady;const type='));
  assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;finishAuthReady();'));
  assert.ok(jobsUi.includes('const activeUser=auth.currentUser||user'));
- assert.ok(jobsUi.includes('await activeUser.getIdToken(true)'));
+ assert.ok(jobsUi.includes('await activeUser.getIdToken()'));
  assert.ok(jobsUi.includes('onAuthStateChanged(auth,async u=>{user=u;finishAuthReady();'));
  assert.ok(jobsUi.includes("Civellara could not read your saved sign-in session:"));
 });
