@@ -27,19 +27,20 @@ async function apply(id,button){
  try{
   await authReady;
   user=auth.currentUser||user;
-  if(!user){show('Civellara could not connect your existing account session. Refresh this page and try again.');return}
-  // Any signed-in Civellara account may apply; no freelancer profile is required.
+  // TEMPORARY OPEN-APPLICATION TEST.
+  let guestApplicantId='';
+  if(!user){guestApplicantId=localStorage.getItem('civellara_apply_test_guest_id')||crypto.randomUUID();localStorage.setItem('civellara_apply_test_guest_id',guestApplicantId)}
   let form=card.querySelector('[data-application-form]');
   if(form){form.classList.remove('hidden');form.querySelector('textarea')?.focus();return}
   feedback.remove();form=document.createElement('form');form.dataset.applicationForm='1';form.className='application';
-  form.innerHTML='<label class="field"><strong>Cover letter</strong><textarea name="cover_letter" minlength="40" maxlength="5000" required placeholder="Tell the employer why you are a good fit (at least 40 characters)."></textarea></label><p class="small muted">Your Civellara account identifies your application. You do not need a freelancer profile.</p><div class="job-actions"><button class="btn primary" type="submit">Send application</button><button class="btn" type="button" data-cancel-application>Cancel</button></div><p class="notice hidden" data-application-status role="status"></p>';
+  form.innerHTML='<label class="field"><strong>Cover letter</strong><textarea name="cover_letter" minlength="40" maxlength="5000" required placeholder="Tell the employer why you are a good fit (at least 40 characters)."></textarea></label><p class="small muted">Temporary test: no account is required. Do not include sensitive personal information.</p><div class="job-actions"><button class="btn primary" type="submit">Send application</button><button class="btn" type="button" data-cancel-application>Cancel</button></div><p class="notice hidden" data-application-status role="status"></p>';
   card.querySelector('.job-actions').after(form);form.querySelector('textarea').focus();
   form.querySelector('[data-cancel-application]').addEventListener('click',()=>form.remove());
   form.addEventListener('submit',async ev=>{
    ev.preventDefault();const letter=form.elements.cover_letter.value.trim(),submit=form.querySelector('[type=submit]'),status=form.querySelector('[data-application-status]');
    if(letter.length<40){status.textContent='Please write at least 40 characters.';status.classList.remove('hidden');return}
    submit.disabled=true;submit.textContent='Sending…';
-   try{const d=await api('/api/jobs/'+encodeURIComponent(id)+'/applications',{method:'POST',auth:true,body:JSON.stringify({cover_letter:letter})});status.textContent=d.message||'Your application has been submitted.';status.classList.remove('hidden');submit.textContent='Application sent';form.querySelector('textarea').disabled=true;form.querySelector('[data-cancel-application]').textContent='Close';form.querySelector('[data-cancel-application]').onclick=()=>form.remove()}
+   try{const d=await api('/api/jobs/'+encodeURIComponent(id)+'/applications',{method:'POST',auth:!!user,body:JSON.stringify({cover_letter:letter,...(!user?{guest_applicant_id:guestApplicantId}:{})})});status.textContent=d.message||'Your application has been submitted.';status.classList.remove('hidden');submit.textContent='Application sent';form.querySelector('textarea').disabled=true;form.querySelector('[data-cancel-application]').textContent='Close';form.querySelector('[data-cancel-application]').onclick=()=>form.remove()}
    catch(e){status.textContent=e.message||'Application could not be sent. Please try again.';status.classList.remove('hidden');submit.disabled=false;submit.textContent='Send application'}
   });
  }catch(e){show(e.message||'Unable to open the application form. Please try again.')}
